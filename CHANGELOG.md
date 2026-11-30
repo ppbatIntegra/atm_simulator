@@ -1,4 +1,10 @@
 # Changelog
+## v0.2.2
+- Request up to five speech alternatives; show live transcript and recognition errors.
+- Desktop capture stays active until Finish; UK/US recognition selector.
+- Normalise equivalent callsign and number formats and omitted compound separators; reject unknown callsigns and conflicting clearances.
+- If primary transcript fails, offer a uniquely valid alternative for explicit review rather than executing it. Reject incomplete or failed sessions.
+- 17 parser cases and three mocked recognition cases passed. Actual microphone accuracy and deployment remain unverified.
 ## v0.2.1
 - Add tap-initiated radio check and readback replay to unlock Safari speech synthesis.
 - Switch audio session where supported; retain utterance and report playback errors/timeouts.
