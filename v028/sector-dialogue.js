@@ -1,0 +1,44 @@
+'use strict';
+window.createSectorDialogue=function(sim){
+ const P=Phraseology,base=BasicDialogue, originalNormalize=P.normalize;
+ // Canonicalise exact configured ICAO codes, including letter-spaced transcriptions.
+ const codes=[...new Set(sim.config.traffic.map(a=>a.id.slice(0,3).toLowerCase()))];
+ P.normalize=function(raw){let t=String(raw).toLowerCase();for(const code of codes){const pattern=code.split('').join('[. -]*');t=t.replace(new RegExp('\\b'+pattern+'(?=\\s|\\d)','g'),code+' ');}t=originalNormalize(t);for(const code of codes)t=t.replace(new RegExp('\\b'+code+' (\\d{3})(?=$|[ ,])','g'),code+'$1');return t;};
+ const call=a=>a.telephony+' '+P.number(a.id.slice(3));
+ const spokenFreq=f=>{const [mhz,k]=f.split('.');return P.number(mhz)+' decimal '+P.number(k.endsWith('00')?k[0]:k);};
+ const normalizeFrequency=raw=>raw.replace(/(\d)\s*\.\s*(?=\d)/g,'$1 decimal ');
+ const frequencySyntax=/^contact (.+?) (\d{3}) decimal (\d{1,3})$/;
+ const unsafeNumber=/\d\s*\.\s*\d|\b(?:decimal|point)\b|(?:^|\s)[+-]\s*\d/i;
+ function inspect(raw,aircraft=sim.aircraft,fixes=sim.fixes,now=Date.now()){
+  const addr=base.address(normalizeFrequency(raw),aircraft);
+  if(!addr||!sim.available(addr.a))return {ok:false,read:'',error:'No unique active callsign on central frequency.',kind:'silent'};
+  const {a,rest}=addr;
+  const fail=(kind,read,error)=>({ok:false,aircraft:a,read:read+', '+call(a),error,kind});
+  if(/^contact\b/.test(rest)){
+   if(!a.identified)return fail('clarify','Say again','Identify aircraft first.');
+   const m=rest.match(frequencySyntax);
+   if(!m||m[3].length===2||/[+-]\s*\d/.test(raw))return fail('clarify','Say again frequency','Use named adjacent sector and exact channel (three decimal digits, or one when final two are zero).');
+   const f=m[2]+'.'+m[3].padEnd(3,'0'),target=sim.neighbors.find(s=>s.name.toLowerCase()===m[1]&&s.frequency===f);
+   if(!target)return fail('clarify','Say again frequency','Sector name and channel do not match.');
+   const problem=sim.transferCheck(a,target.id);if(problem)return fail('unable','Unable',problem);
+   return {ok:true,aircraft:a,ops:[],kind:'transfer',target:target.id,read:spokenFreq(f)+', '+call(a)};
+  }
+  if(unsafeNumber.test(raw))return fail('clarify','Say again','Ambiguous numeric notation outside a frequency instruction.');
+  const id=rest.match(/^identified(?:[ ,]+(?:and )?(.+))?$/);
+  if(id){
+   if(!id[1])return {ok:true,aircraft:a,ops:[{kind:'identify'}],read:'',kind:'identified'};
+   const r=base.inspect(a.id+' '+id[1],aircraft,fixes,now);
+   if(!r.ok||r.kind==='repeat'||r.kind==='resolved')return fail('clarify','Say again','Identification with incomplete or unsupported clearance; repeat entire transmission.');
+   return {...r,ops:[{kind:'identify'},...r.ops],kind:'identified-clearance'};
+  }
+  if(!a.identified)return fail('clarify','Say again','Aircraft awaiting identification.');
+  if(rest==='resume own navigation')return {ok:true,aircraft:a,ops:[{kind:'resume'}],read:'Resume own navigation, '+call(a),kind:'clearance'};
+  return base.inspect(raw,aircraft,fixes,now);
+ }
+ function process(raw,aircraft=sim.aircraft,fixes=sim.fixes,now=Date.now()){
+  const r=inspect(raw,aircraft,fixes,now);
+  if(r.aircraft){if(['transfer','identified','identified-clearance'].includes(r.kind)||!r.aircraft.identified||unsafeNumber.test(raw)||/^contact\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')||/^identified\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')){base.forget(r.aircraft.id);}else if(r.kind==='clearance'&&r.ops?.some(o=>o.kind==='resume'))base.forget(r.aircraft.id);else return base.process(raw,aircraft,fixes,now);}
+  return r;
+ }
+ return {inspect,process,clear(){base.clear();},spokenFreq,call};
+};
