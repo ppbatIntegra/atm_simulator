@@ -12,8 +12,24 @@ function playReadback(text,aircraft){status.textContent='Pilot readback';const g
 function command(t){if(!t.trim())return;log('ATC',t);const r=Phraseology.interpret(t,Sim.aircraft,Sim.fixes);if(r.ok)Sim.apply(r);else log('SYSTEM',r.error,'error');if(r.read){log(r.aircraft?.id||'PILOT',r.read,'pilot');lastRead={text:r.read,aircraft:r.aircraft};playReadback(r.read,r.aircraft);}else status.textContent='No readback — check callsign';controls();draw();}
 $('radioCheck').onclick=()=>{Radio.init();playReadback('Lufthansa one two three, readability five.',Sim.aircraft[0]);};
 $('replay').onclick=()=>{if(lastRead){Radio.init();playReadback(lastRead.text,lastRead.aircraft);}};
-ptt.onclick=()=>{if(Radio.listening){Radio.stop();return;}pending=null;const g=generation;Radio.listen({result:t=>{if(g===generation)pending=t;},status:t=>{if(g===generation)status.textContent=t;},end:()=>{if(g!==generation)return;controls();if(pending){const t=pending;pending=null;command(t);}else if(status.textContent.startsWith('Listening'))status.textContent='No clearance recognised';}});controls();};
-$('command').onsubmit=e=>{e.preventDefault();if(Radio.busy||Radio.listening)return;Radio.init();const t=$('clearance').value;$('clearance').value='';command(t);};run.onclick=()=>{Radio.init();running=!running;run.textContent=running?'Pause':'Start';};$('reset').onclick=()=>{generation++;pending=null;lastRead=null;Radio.cancel();running=false;Sim.reset();run.textContent='Start';$('log').replaceChildren();status.textContent='Exercise reset';controls();draw();};$('audio').onchange=e=>Radio.setMode(e.target.value);$('clearLog').onclick=()=>$('log').replaceChildren();
+function handleVoice(candidates){
+ const top=candidates[0].transcript;
+ $('heard').textContent=top;
+ log('HEARD',top);
+ const primary=Phraseology.interpret(top,Sim.aircraft,Sim.fixes);
+ if(primary.ok){command(top);return;}
+ const alternatives=candidates.slice(1).map(c=>({text:c.transcript,parsed:Phraseology.interpret(c.transcript,Sim.aircraft,Sim.fixes)})).filter(c=>c.parsed.ok);
+ const unique=new Map(alternatives.map(c=>[c.parsed.aircraft.id+'|'+JSON.stringify(c.parsed.ops)+'|'+c.parsed.read,c.text]));
+ if(unique.size===1){const proposal=unique.values().next().value;$('clearance').value=proposal;log('REVIEW','Possible interpretation: '+proposal,'error');status.textContent='Review suggested clearance and tap Send, or transmit again.';}
+ else{$('clearance').value=top;log('SYSTEM',primary.error+(unique.size>1?' — multiple possible clearances':''),'error');status.textContent='Review transcript or transmit again. No clearance applied.';}
+}
+ptt.onclick=()=>{
+ if(Radio.listening){status.textContent='Finishing transmission…';Radio.stop();return;}
+ pending=null;$('heard').textContent='';const g=generation;
+ const mobile=/iPhone|iPad|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ Radio.listen({lang:$('recognitionLang').value,continuous:!mobile,result:c=>{if(g===generation)pending=c;},preview:t=>{if(g===generation)$('heard').textContent=t;},status:t=>{if(g===generation)status.textContent=t;},end:info=>{if(g!==generation)return;controls();if(pending){const c=pending;pending=null;handleVoice(c);}else if(!info.failed){status.textContent='No final speech recognised — try again after microphone is active';log('RECOGNITION','No final transcript received','error');}else log('RECOGNITION',status.textContent,'error');}});controls();
+};
+$('command').onsubmit=e=>{e.preventDefault();if(Radio.busy||Radio.listening)return;Radio.init();const t=$('clearance').value;$('clearance').value='';command(t);};run.onclick=()=>{Radio.init();running=!running;run.textContent=running?'Pause':'Start';};$('reset').onclick=()=>{generation++;pending=null;lastRead=null;$('heard').textContent='';Radio.cancel();running=false;Sim.reset();run.textContent='Start';$('log').replaceChildren();status.textContent='Exercise reset';controls();draw();};$('audio').onchange=e=>Radio.setMode(e.target.value);$('clearLog').onclick=()=>$('log').replaceChildren();
 function tick(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(running){Sim.step(dt*Number($('rate').value));draw();}requestAnimationFrame(tick);}draw();controls();if(!Radio.supported)status.textContent='Speech recognition unavailable — use typed instructions.';requestAnimationFrame(tick);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline cache unavailable',e));
 })();
