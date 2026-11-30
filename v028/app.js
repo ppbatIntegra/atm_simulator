@@ -103,8 +103,20 @@ function startTransmission(){
 }
 function stopTransmission(){if(whisper()){const wasStarting=LocalASR.phase==='starting';LocalASR.stop();if(wasStarting){status.textContent='Microphone opening cancelled; hold PTT until microphone active.';controls();}}else if(Radio.listening){status.textContent='Finishing transmission…';Radio.stop();controls();}}
 ptt.onclick=()=>{if(keyHeld)return;if(Radio.listening||LocalASR.phase==='recording')stopTransmission();else startTransmission();};
-window.addEventListener('keydown',e=>{if(e.code!==$('pttKey').value||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest?.('input,textarea,select,button,[contenteditable]')||active())return;e.preventDefault();keyHeld=e.code;startTransmission();});
-window.addEventListener('keyup',e=>{if(e.code!==keyHeld)return;e.preventDefault();keyHeld=null;stopTransmission();});
+// Reserve the configured PTT key before checking repeat or radio availability.
+// Keep text entry and native select controls usable; a focused button must not steal PTT.
+const typingTarget=e=>!!e.target?.closest?.('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),[contenteditable]:not([contenteditable="false"])');
+const pttKeyMatches=e=>e.code===$('pttKey').value&&$('pttKey').value!=='off';
+window.addEventListener('keydown',e=>{
+ if(!pttKeyMatches(e)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||typingTarget(e))return;
+ e.preventDefault();
+ if(e.repeat||keyHeld||active())return;
+ keyHeld=e.code;startTransmission();
+},true);
+window.addEventListener('keyup',e=>{
+ if(e.code===keyHeld){e.preventDefault();keyHeld=null;stopTransmission();return;}
+ if(pttKeyMatches(e)&&!typingTarget(e)&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)e.preventDefault();
+},true);
 window.addEventListener('blur',()=>{if(keyHeld){keyHeld=null;stopTransmission();}});
 $('command').onsubmit=e=>{e.preventDefault();if(active())return;Radio.init();const t=$('clearance').value;$('clearance').value='';command(t);};
 run.onclick=()=>{Radio.init();running=!running;run.textContent=running?'Pause':'Start';};
