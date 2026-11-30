@@ -27,7 +27,8 @@ window.createSectorSim=function(config){
    a.warning=a.entered&&a.sector!==central.id&&!a.identified?'Missed identification / sector exit':a.entered&&a.sector!==central.id&&a.owner===central.id?'Outside sector · control retained':a.sector===central.id&&!a.identified?'Not identified':a.sector===central.id&&(a.fl<config.floor||a.fl>config.ceiling)?'Outside vertical limits':null;
   }
  }
- function contact(a){if(a.out||a.radio!=='queued')return false;if(a.entered&&a.sector!==central.id){a.radio='missed';a.warning='Missed initial contact';return false;}a.radio='contacted';a.frequency=central.frequency;return true;}
+ function canCall(a){return !a.out&&['announced','queued'].includes(a.radio)&&!(a.entered&&a.sector!==central.id);}
+ function contact(a,manual=false){if(a.out||(!manual&&a.radio!=='queued')||!['announced','queued'].includes(a.radio))return false;if(!canCall(a)){a.radio='missed';a.warning='Missed initial contact';return false;}a.radio='contacted';a.frequency=central.frequency;return true;}
  function available(a){return !a.out&&a.radio==='contacted'&&a.frequency===central.frequency;}
  function transferCheck(a,id){if(!available(a)||!a.identified||a.owner!==central.id)return 'Aircraft not identified and under central control';if(!a.entered)return 'Aircraft has not entered the central sector';const target=a.sector!==central.id?{sector:a.sector,distance:0}:nextExit(a);if(!target||target.sector!==id)return 'Requested sector does not match predicted exit';if(target.distance>18)return 'Too early for transfer (more than 18 NM to predicted exit)';return null;}
  function beginTransfer(a,id){if(transferCheck(a,id))return false;a.radio='transferring';a.transferTo=id;return true;}
@@ -37,5 +38,5 @@ window.createSectorSim=function(config){
   if(r.read)a.lastRead=r.read;return true;
  }
  function conflicts(){const list=aircraft.filter(a=>!a.out),pairs=[];for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];if((a.owner===central.id||b.owner===central.id||a.sector===central.id||b.sector===central.id)&&Math.hypot(a.x-b.x,a.y-b.y)<5&&Math.abs(a.fl-b.fl)<10)pairs.push([a.id,b.id]);}return pairs;}
- reset();return {config,central,neighbors,fixes,sectorAt,nextExit,available,contact,transferCheck,beginTransfer,finishTransfer,apply,conflicts,reset,step,drainEvents(){const r=events;events=[];return r;},get aircraft(){return aircraft},get time(){return time},get scheduled(){return config.traffic.length-spawned.size}};
+ reset();return {config,central,neighbors,fixes,sectorAt,nextExit,available,canCall,contact,transferCheck,beginTransfer,finishTransfer,apply,conflicts,reset,step,drainEvents(){const r=events;events=[];return r;},get aircraft(){return aircraft},get time(){return time},get scheduled(){return config.traffic.length-spawned.size}};
 };
