@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.8.3 (contact syntax)
+- Accept ON and explicit frequency/channel connectors after the receiving sector name; accept optional frequency units and common sign-offs. Preserve exact channel and sector matching.
+- Reproduced the reported failure and verified its correction with 16 checks. Display patch version in the simulator header.
 ## v0.2.8.2 (frequency transcript compatibility)
 - Accept exact equivalent frequency formats, including shortened trailing zeros, POINT, decimal comma and six grouped digits, restricted to CONTACT instructions.
 - Accept sector designator or unique exact channel without sector name; reject mismatches and invalid or ineligible transfers. Retain strict non-frequency number validation.
