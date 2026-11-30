@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.8.5 (PTT keyboard fix)
+- Suppress Space scrolling and button activation while the configured PTT key is held, repeated or blocked by a busy radio. Preserve typing and select controls and release PTT on keyup or focus loss.
+- 14 simulated keyboard checks passed; live browser verification pending.
 ## v0.2.8.4 (controller-initiated contact)
 - Accept RADAR CONTACT as an alternative to IDENTIFIED, including compound clearances.
 - Allow callsign-only or callsign + Central Control / report flight level for visible inbound traffic before automatic reporting. Keep identification and control assumption separate; suppress duplicate queued reports and prevent off-frequency re-contact.
