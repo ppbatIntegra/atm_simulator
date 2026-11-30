@@ -24,10 +24,10 @@ window.createSectorSim=function(config){
    if(a.x<0||a.x>W||a.y<0||a.y>H){a.out=true;a.radio='exited';a.frequency=null;if(a.owner===central.id)a.warning='Exited without completed control transfer';continue;}
    if(a.radio==='announced'&&(a.sector===central.id||distance(a,point(a.remaining[0]||[a.x,a.y]))<=12)){a.radio='queued';events.push({type:'contact',aircraft:a});}
    if(a.radio==='transferred'&&a.sector!==central.id&&a.entered&&a.sector===a.transferTo)a.owner=a.transferTo;
-   a.warning=a.entered&&a.sector!==central.id&&a.owner===central.id?'Outside sector · control retained':a.sector===central.id&&!a.identified?'Not identified':a.sector===central.id&&(a.fl<config.floor||a.fl>config.ceiling)?'Outside vertical limits':null;
+   a.warning=a.entered&&a.sector!==central.id&&!a.identified?'Missed identification / sector exit':a.entered&&a.sector!==central.id&&a.owner===central.id?'Outside sector · control retained':a.sector===central.id&&!a.identified?'Not identified':a.sector===central.id&&(a.fl<config.floor||a.fl>config.ceiling)?'Outside vertical limits':null;
   }
  }
- function contact(a){if(a.out||a.radio!=='queued')return false;a.radio='contacted';a.frequency=central.frequency;return true;}
+ function contact(a){if(a.out||a.radio!=='queued')return false;if(a.entered&&a.sector!==central.id){a.radio='missed';a.warning='Missed initial contact';return false;}a.radio='contacted';a.frequency=central.frequency;return true;}
  function available(a){return !a.out&&a.radio==='contacted'&&a.frequency===central.frequency;}
  function transferCheck(a,id){if(!available(a)||!a.identified||a.owner!==central.id)return 'Aircraft not identified and under central control';if(!a.entered)return 'Aircraft has not entered the central sector';const target=a.sector!==central.id?{sector:a.sector,distance:0}:nextExit(a);if(!target||target.sector!==id)return 'Requested sector does not match predicted exit';if(target.distance>18)return 'Too early for transfer (more than 18 NM to predicted exit)';return null;}
  function beginTransfer(a,id){if(transferCheck(a,id))return false;a.radio='transferring';a.transferTo=id;return true;}
