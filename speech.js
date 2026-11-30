@@ -27,15 +27,15 @@ function listen({result,status,end,preview=()=>{},lang='en-GB',continuous=false}
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){status('Speech recognition unavailable; use typed instructions.');return false;}
  const r=new R();recognition=r;r.lang=lang;r.continuous=continuous;r.interimResults=true;r.maxAlternatives=5;
- let candidates=[],failed=false;
+ let candidates=[],failed=false,unfinished=false;
  r.onstart=()=>status('Listening — transmit now; tap Finish when done');
  r.onaudiostart=()=>status('Microphone active — speak now');
  r.onspeechstart=()=>status('Speech detected — listening');
  r.onresult=e=>{
-   let beam=[{transcript:'',confidence:null}],live=[];
+   let beam=[{transcript:'',confidence:null}],live=[];unfinished=false;
    for(let i=0;i<e.results.length;i++){
      const item=e.results[i];if(item[0])live.push(item[0].transcript);
-     if(!item.isFinal)continue;
+     if(!item.isFinal){if(item[0]?.transcript.trim())unfinished=true;continue;}
      const next=[];
      for(const b of beam)for(let j=0;j<Math.min(item.length,5);j++){const alt=item[j];next.push({transcript:(b.transcript+' '+alt.transcript).trim(),confidence:alt.confidence});}
      beam=next.slice(0,12);
@@ -44,7 +44,7 @@ function listen({result,status,end,preview=()=>{},lang='en-GB',continuous=false}
    preview(live.join(' '));
  };
  r.onerror=e=>{failed=true;status('Recognition: '+e.error);};
- r.onend=()=>{recognition=null;if(!failed&&candidates.length)result(candidates);end({failed,hadFinal:candidates.length>0});};
+ r.onend=()=>{recognition=null;if(!failed&&!unfinished&&candidates.length)result(candidates);else if(!failed&&unfinished){failed=true;status('Incomplete transcription — no clearance applied');}end({failed,hadFinal:candidates.length>0});};
  try{r.start();return true;}catch(e){recognition=null;status(e.message);return false;}
 }
 return {init,speak,listen,stop(){recognition?.stop();},cancel(){recognition?.abort();finishActive?.('Cancelled');window.speechSynthesis?.cancel();},get busy(){return busy},get listening(){return !!recognition},setMode(m){mode=m;},supported:!!(window.SpeechRecognition||window.webkitSpeechRecognition)};
