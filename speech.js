@@ -22,13 +22,14 @@ function speak(text,aircraft,done=()=>{}){
  u.onend=()=>finish();u.onerror=e=>finish('Speech error: '+(e.error||'unknown'));
  try{speechSynthesis.cancel();speechSynthesis.resume();watchdog=setTimeout(()=>{finish('Speech did not start — tap Replay readback');speechSynthesis.cancel();},6000);speechSynthesis.speak(u);}catch(e){finish(e.message);}
 }
-function listen({result,status,end,preview=()=>{},lang='en-GB',continuous=false}){
+function listen({result,status,end,preview=()=>{},lang='en-GB',continuous=false,local=false,hints=[]}){
  if(busy||recognition)return false;session('auto');init();
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){status('Speech recognition unavailable; use typed instructions.');return false;}
  const r=new R();recognition=r;r.lang=lang;r.continuous=continuous;r.interimResults=true;r.maxAlternatives=5;
+ if(local){try{if(!('processLocally' in r)||!('phrases' in r)||!window.SpeechRecognitionPhrase)throw Error('ATC vocabulary mode unavailable in this browser');r.processLocally=true;r.phrases=hints.map(h=>new window.SpeechRecognitionPhrase(h.phrase,h.boost));}catch(e){recognition=null;status(e.message);return false;}}
  let candidates=[],failed=false,unfinished=false;
- r.onstart=()=>status('Listening — transmit now; tap Finish when done');
+ r.onstart=()=>status((local?'ATC vocabulary mode: ':'')+'Listening — transmit now; tap Finish when done');
  r.onaudiostart=()=>status('Microphone active — speak now');
  r.onspeechstart=()=>status('Speech detected — listening');
  r.onresult=e=>{
@@ -43,9 +44,10 @@ function listen({result,status,end,preview=()=>{},lang='en-GB',continuous=false}
    candidates=beam.filter(x=>x.transcript);
    preview(live.join(' '));
  };
- r.onerror=e=>{failed=true;status('Recognition: '+e.error);};
+ r.onerror=e=>{failed=true;status('Recognition: '+e.error+(local?' — try Standard mode if unavailable':''));};
  r.onend=()=>{recognition=null;if(!failed&&!unfinished&&candidates.length)result(candidates);else if(!failed&&unfinished){failed=true;status('Incomplete transcription — no clearance applied');}end({failed,hadFinal:candidates.length>0});};
  try{r.start();return true;}catch(e){recognition=null;status(e.message);return false;}
 }
-return {init,speak,listen,stop(){recognition?.stop();},cancel(){recognition?.abort();finishActive?.('Cancelled');window.speechSynthesis?.cancel();},get busy(){return busy},get listening(){return !!recognition},setMode(m){mode=m;},supported:!!(window.SpeechRecognition||window.webkitSpeechRecognition)};
+async function prepareLocal(lang,status){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R||!R.available||!R.install||!window.SpeechRecognitionPhrase){status('ATC vocabulary mode not supported by this browser.');return false;}try{const options={langs:[lang],processLocally:true,quality:'dictation'};const available=await R.available(options);if(available==='available'){status('ATC vocabulary mode ready.');return true;}if(available==='unavailable'){status('On-device language unavailable. Try US English or Standard mode.');return false;}if(available!=='downloadable'&&available!=='downloading'){status('Unknown language availability: '+available);return false;}status('Downloading the local speech language pack…');const ok=await R.install(options);status(ok?'ATC vocabulary mode ready.':'Language pack installation failed.');return ok;}catch(e){status('Local recognition setup: '+e.message);return false;}}
+return {init,speak,listen,prepareLocal,stop(){recognition?.stop();},cancel(){recognition?.abort();finishActive?.('Cancelled');window.speechSynthesis?.cancel();},get busy(){return busy},get listening(){return !!recognition},setMode(m){mode=m;},supported:!!(window.SpeechRecognition||window.webkitSpeechRecognition)};
 })();
