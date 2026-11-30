@@ -1,4 +1,8 @@
 # Changelog
+## v0.2.8.4 (controller-initiated contact)
+- Accept RADAR CONTACT as an alternative to IDENTIFIED, including compound clearances.
+- Allow callsign-only or callsign + Central Control / report flight level for visible inbound traffic before automatic reporting. Keep identification and control assumption separate; suppress duplicate queued reports and prevent off-frequency re-contact.
+- 33 programmatic checks passed; live browser testing pending.
 ## v0.2.8.3 (contact syntax)
 - Accept ON and explicit frequency/channel connectors after the receiving sector name; accept optional frequency units and common sign-offs. Preserve exact channel and sector matching.
 - Reproduced the reported failure and verified its correction with 16 checks. Display patch version in the simulator header.
