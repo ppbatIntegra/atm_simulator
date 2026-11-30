@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.8.6 (Finnair callsign recognition)
+- Accept explicit Finair, Finn Air, Finn-air and Fin Air aliases for Finnair. Exact flight-number and unique-aircraft validation retained, with canonical pilot readback.
+- 23 programmatic checks passed; live browser verification pending.
 ## v0.2.8.5 (PTT keyboard fix)
 - Suppress Space scrolling and button activation while the configured PTT key is held, repeated or blocked by a busy radio. Preserve typing and select controls and release PTT on keyup or focus loss.
 - 14 simulated keyboard checks passed; live browser verification pending.
