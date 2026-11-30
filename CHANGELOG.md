@@ -1,4 +1,9 @@
 # Changelog
+## v0.2.6 (ATC model benchmark)
+- Add isolated /lab/v026/ with pinned ATC Small and Medium ONNX models, Base and Chrome controls.
+- Opt-in tab-memory recordings, playback, individual and batch same-audio replay, clip IDs in CSV.
+- Reject ambiguous decimal-looking transcripts in new benchmark only; 16 scoring checks passed.
+- Preserve v0.2.4 simulator and v0.2.5 benchmark. Actual model loading and inference not yet verified.
 ## v0.2.5 (experimental speech lab)
 - Preserve the v0.2.4 simulator; add separate /lab/ page for browser-only Whisper and Chrome ASR comparison.
 - Optional model download, WebGPU with WASM fallback, local microphone recording and CSV benchmark export.
