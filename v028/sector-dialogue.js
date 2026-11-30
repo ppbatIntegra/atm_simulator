@@ -3,7 +3,7 @@ window.createSectorDialogue=function(sim){
  const P=Phraseology,base=BasicDialogue, originalNormalize=P.normalize;
  // Canonicalise exact configured ICAO codes, including letter-spaced transcriptions.
  const codes=[...new Set(sim.config.traffic.map(a=>a.id.slice(0,3).toLowerCase()))];
- P.normalize=function(raw){let t=String(raw).toLowerCase();for(const code of codes){const pattern=code.split('').join('[. -]*');t=t.replace(new RegExp('\\b'+pattern+'(?=\\s|\\d)','g'),code+' ');}t=originalNormalize(t);for(const code of codes)t=t.replace(new RegExp('\\b'+code+' (\\d{3})(?=$|[ ,])','g'),code+'$1');return t;};
+ P.normalize=function(raw){let t=String(raw).toLowerCase();for(const code of codes){const pattern=code.split('').join('[. -]*');t=t.replace(new RegExp('\\b'+pattern+'(?=\\s|\\d)','g'),code+' ');}for(const name of new Set(sim.config.traffic.map(a=>a.telephony.toLowerCase()))){const compact=name.replace(/ /g,'');if(compact!==name)t=t.replace(new RegExp('\\b'+compact+'(?=\\s|\\d)','g'),name+' ');t=t.replace(new RegExp('\\b'+name+'(?=\\d)','g'),name+' ');}t=originalNormalize(t);for(const code of codes)t=t.replace(new RegExp('\\b'+code+' (\\d{3})(?=$|[ ,])','g'),code+'$1');return t;};
  const call=a=>a.telephony+' '+P.number(a.id.slice(3));
  const spokenFreq=f=>{const [mhz,k]=f.split('.');return P.number(mhz)+' decimal '+P.number(k.endsWith('00')?k[0]:k);};
  const normalizeFrequency=raw=>raw.replace(/(\d)\s*\.\s*(?=\d)/g,'$1 decimal ');
@@ -33,11 +33,11 @@ window.createSectorDialogue=function(sim){
   }
   if(!a.identified)return fail('clarify','Say again','Aircraft awaiting identification.');
   if(rest==='resume own navigation')return {ok:true,aircraft:a,ops:[{kind:'resume'}],read:'Resume own navigation, '+call(a),kind:'clearance'};
-  return base.inspect(raw,aircraft,fixes,now);
+  return base.inspect(a.id+' '+rest,aircraft,fixes,now);
  }
  function process(raw,aircraft=sim.aircraft,fixes=sim.fixes,now=Date.now()){
   const r=inspect(raw,aircraft,fixes,now);
-  if(r.aircraft){if(['transfer','identified','identified-clearance'].includes(r.kind)||!r.aircraft.identified||unsafeNumber.test(raw)||/^contact\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')||/^identified\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')){base.forget(r.aircraft.id);}else if(r.kind==='clearance'&&r.ops?.some(o=>o.kind==='resume'))base.forget(r.aircraft.id);else return base.process(raw,aircraft,fixes,now);}
+  if(r.aircraft){if(['transfer','identified','identified-clearance'].includes(r.kind)||!r.aircraft.identified||unsafeNumber.test(raw)||/^contact\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')||/^identified\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')){base.forget(r.aircraft.id);}else if(r.kind==='clearance'&&r.ops?.some(o=>o.kind==='resume'))base.forget(r.aircraft.id);else return base.process(r.aircraft.id+' '+base.address(normalizeFrequency(raw),aircraft).rest,aircraft,fixes,now);}
   return r;
  }
  return {inspect,process,clear(){base.clear();},spokenFreq,call};
