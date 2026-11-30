@@ -1,4 +1,9 @@
 # Changelog
+## v0.2.5 (experimental speech lab)
+- Preserve the v0.2.4 simulator; add separate /lab/ page for browser-only Whisper and Chrome ASR comparison.
+- Optional model download, WebGPU with WASM fallback, local microphone recording and CSV benchmark export.
+- Add agreed desktop-first, zero recurring cost, no-admin requirements.
+- Twelve reference parser cases and two negative classifications checked; model inference and target-browser UI still unverified.
 ## v0.2.4
 - Probe supported local recognition quality tiers and default language pack; report availability diagnostics and apply selected quality.
 - Return to standard mode when no usable pack is available. Actual Chrome pack availability remains device-dependent.
