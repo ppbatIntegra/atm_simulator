@@ -1,4 +1,8 @@
 # Changelog
+## v0.2.8.2 (frequency transcript compatibility)
+- Accept exact equivalent frequency formats, including shortened trailing zeros, POINT, decimal comma and six grouped digits, restricted to CONTACT instructions.
+- Accept sector designator or unique exact channel without sector name; reject mismatches and invalid or ineligible transfers. Retain strict non-frequency number validation.
+- Improve rejected-channel diagnostics; 22 regression checks passed. Live spoken-frequency recognition unverified.
 ## v0.2.8.1 (automatic speech preparation)
 - Automatically prepare the default Medium ATC model on launch and the selected engine on changes or exercise reset; reuse browser-cached model weights where available.
 - Retain cancellation and manual retry. Prevent starting a new exercise while recognition preparation is in progress. No automatic microphone activation.
