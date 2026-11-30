@@ -35,6 +35,9 @@ CONTACT accepts sector names or designators followed by ON, ON FREQUENCY, ON THE
 - Call a visible announced or queued inbound flight by callsign alone, callsign + Central Control, or callsign + report flight level. It responds with the initial level report and switches to the central frequency in this simplified pre-coordinated exercise. Identification and assumption remain separate from this contact. Any pending automatic report is suppressed. Not-yet-spawned, exited and transferred traffic cannot be called in. No automatic assumption or acceptance of unaddressed clearances.
 - 33 checks passed including manual and queued initial contact, duplicate suppression, radar contact with/without clearance, frequency transfer regression and off-frequency isolation. Live browser verification pending.
 
+## v0.2.8.5 — PTT keyboard handling
+The configured hold-to-talk key is reserved before checking key repeats or radio availability, including when a button is focused. Space no longer scrolls the page while held or while the radio is busy. Text entry and select controls retain normal keyboard operation; V and Off options are unchanged. Fourteen simulated keyboard checks passed; live browser verification pending.
+
 ## Scope and limitations
 - Simplified pre-coordinated lateral transfers only; no OLDI, electronic coordination, adjacent-sector controller positions, vertical handovers, or re-contact after a completed transfer. Vertical limits are displayed and deviations flagged, not full vertical sector modelling.
 - Initial contact/identification and transfer conventions are exercise assumptions. No actual surveillance identification verification, real-world separation certification, aircraft performance database or validated ATCO training.
