@@ -9,14 +9,17 @@ window.createSectorDialogue=function(sim){
  // Treat decimal punctuation and POINT as formatting only in the contact instruction.
  const normalizeFrequency=raw=>raw.replace(/\bcontact\b([\s\S]*)/i,(_,tail)=>'contact'+tail.replace(/(\d)\s*[.,]\s*(?=\d)/g,'$1 decimal ').replace(/\bpoint\b/gi,'decimal'));
  function parseFrequency(rest){
-  const t=rest.replace(/,/g,' ').replace(/\s+/g,' ').trim().replace(/\s+(?:goodbye|good bye|good day|good night)$/,'');
+  let t=rest.replace(/,/g,' ').replace(/\s+/g,' ').trim();
+  t=t.replace(/\s+(?:goodbye|good bye|good day|good night|bye|thank you|thanks)$/,'');
+  t=t.replace(/\s+(?:mhz|megahertz|mega hertz)$/,'');
   const m=t.match(/^contact(?: (.*?))? (\d{3}) decimal (\d{1,3})$/)||t.match(/^contact(?: (.*?))? (\d{3})(\d{3})$/);
-  if(!m)return null;
+  if(!m)return {reason:'No complete channel at end of contact instruction',normalized:t};
   const frequency=m[2]+'.'+m[3].padEnd(3,'0');
-  // A named sector must match; an omitted name is allowed only for a unique exact channel.
-  const name=(m[1]||'').trim();
-  const candidates=sim.neighbors.filter(s=>s.frequency===frequency&&(!name||name===s.name.toLowerCase()||name===s.id.toLowerCase()));
-  return {frequency,name,target:candidates.length===1?candidates[0]:null};
+  // Strip only explicit connector words, preserving any actual sector name.
+  const name=(m[1]||'').trim().replace(/(?:^| )(?:on(?: the)? frequency|on the channel|on channel|on|frequency|channel)$/,'').trim();
+  const candidates=sim.neighbors.filter(s=>s.frequency===frequency);
+  const target=candidates.length===1&&(!name||name===candidates[0].name.toLowerCase()||name===candidates[0].id.toLowerCase())?candidates[0]:null;
+  return {frequency,name,target,normalized:t,reason:target?null:candidates.length===1?'Sector name "'+name+'" does not match '+candidates[0].name:'Channel '+frequency+' is not a unique adjacent-sector frequency'};
  }
  const unsafeNumber=/\d\s*\.\s*\d|\b(?:decimal|point)\b|(?:^|\s)[+-]\s*\d/i;
  function inspect(raw,aircraft=sim.aircraft,fixes=sim.fixes,now=Date.now()){
@@ -27,9 +30,9 @@ window.createSectorDialogue=function(sim){
   if(/^contact\b/.test(rest)){
    if(!a.identified)return fail('clarify','Say again','Identify aircraft first.');
    const parsed=parseFrequency(rest);
-   if(!parsed||/[+-]\s*\d/.test(raw))return fail('clarify','Say again frequency','Could not parse channel: '+rest+'. Expected contact [sector] frequency.');
+   if(!parsed.frequency||/[+-]\s*\d/.test(raw))return fail('clarify','Say again frequency','Could not parse channel: '+rest+'. Expected contact [sector] frequency.');
    const {frequency:f,target}=parsed;
-   if(!target)return fail('clarify','Say again frequency','Recognised channel '+f+(parsed.name?' for '+parsed.name:'')+' does not uniquely match an adjacent sector.');
+   if(!target)return fail('clarify','Say again frequency',parsed.reason+' (recognised channel '+f+').');
    const problem=sim.transferCheck(a,target.id);if(problem)return fail('unable','Unable',problem);
    return {ok:true,aircraft:a,ops:[],kind:'transfer',target:target.id,read:spokenFreq(f)+', '+call(a)};
   }
