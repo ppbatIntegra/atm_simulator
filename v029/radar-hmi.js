@@ -57,6 +57,7 @@ window.RadarHMI=(()=>{
     if(p.routes)for(const route of Object.values(sim.config.routes))poly(route.map(point).filter(Boolean).map(P),'#49636e',{'stroke-dasharray':'5 5','pointer-events':'none'});
     if(p.fixes)for(const [name,q] of Object.entries(sim.fixes)){const [x,y]=P(q);el('path',{d:'M'+x+' '+(y-5)+'l-5 10h10z',stroke:'#7899a1',fill:'none','stroke-width':1,'pointer-events':'none'});text(x+7,y-5,name,'#91aeb5',10);}
     if(selected&&!aircraft(selected))selected=null;
+    ui.onSelect?.(selected);
     const sel=aircraft(selected);
     if(sel){poly(plan(sel).map(P),'#86cce9',{'stroke-width':1.4,'stroke-dasharray':'7 5','pointer-events':'none'});if(sel.nav!=='route')poly(cleared(sel).map(P),'#e2d59a',{'stroke-width':1.4,'pointer-events':'none'});}
     const bad=new Set(sim.conflicts().flat());
@@ -78,12 +79,12 @@ window.RadarHMI=(()=>{
      el('rect',{x:tx-4,y:ty-12,width:labelW,height:42,rx:2,fill:'#08191f','fill-opacity':.78,stroke:a.id===selected?'#9bbdcc':'none','stroke-width':.8},null,g);
      lines.forEach((v,i)=>text(tx,ty+i*13,v,c,11,g));
     }
-    if(ends.some(e=>!endpoint(e)))ends=[];
+    if(ends.some(e=>!endpoint(e))){ends=[];sync();}
     for(const e of ends){const [x,y]=P(endpoint(e));el('circle',{cx:x,cy:y,r:6,fill:'none',stroke:'#f5d477','stroke-width':1.5,'pointer-events':'none'});}
     if(ends.length===2){const a=endpoint(ends[0]),b=endpoint(ends[1]),m=measure(a,b),pa=P(a),pb=P(b);line(pa,pb,'#f5d477',{'stroke-width':1.5,'stroke-dasharray':'4 3','pointer-events':'none'});const x=(pa[0]+pb[0])/2,y=(pa[1]+pb[1])/2;el('rect',{x:x-69,y:y-21,width:138,height:18,rx:2,fill:'#08191f','pointer-events':'none'});text(x,y-8,m.nm.toFixed(1)+' NM / '+(m.nm<.001?'—':heading(m.bearing)+'°'),'#f5d477',12,svg,{'text-anchor':'middle'});$('measurement').textContent=m.nm.toFixed(1)+' NM · '+(m.nm<.001?'—':heading(m.bearing)+'° true');}else $('measurement').textContent='';
     if(sel){const e=sim.nextExit(sel);$('selectedInfo').textContent=sel.id+' '+sel.type+' · FL'+Math.round(sel.fl)+' → '+sel.tfl+' · HDG '+heading(sel.h)+' · GS '+Math.round(sel.gs)+' kt · '+(sel.nav==='route'?'ROUTE':sel.nav==='direct'?'DIRECT '+sel.fix:'VECTOR')+' · '+(e?.sector||sel.transferTo||'—')+(e?' '+Math.round(e.distance)+' NM':'');}else $('selectedInfo').textContent='Select an aircraft to show its remaining route.';
     // Fixed screen scale bar and north indicator.
-    const d=10*C.scale;line([15,height-18],[15+d,height-18],'#9bbdcc',{'stroke-width':1.5,'pointer-events':'none'});line([15,height-22],[15,height-14],'#9bbdcc');line([15+d,height-22],[15+d,height-14],'#9bbdcc');text(15,height-26,'10 NM','#9bbdcc',10);text(width-27,19,'N ↑','#9bbdcc',12);
+    const nm=[10,5,2,1].find(n=>n*C.scale<=Math.min(140,width-45))||1,d=nm*C.scale;line([15,height-18],[15+d,height-18],'#9bbdcc',{'stroke-width':1.5,'pointer-events':'none'});line([15,height-22],[15,height-14],'#9bbdcc');line([15+d,height-22],[15+d,height-14],'#9bbdcc');text(15,height-26,nm+' NM','#9bbdcc',10);text(width-27,19,'N ↑','#9bbdcc',12);
    }finally{rendering=false;}
   }
   function pick(id){selected=aircraft(id)?id:null;draw();}
@@ -94,7 +95,7 @@ window.RadarHMI=(()=>{
   svg.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;e.preventDefault();const node=e.target.closest?.('[data-aircraft]'),id=node?.getAttribute('data-aircraft'),part=node?.getAttribute('data-part'),q=pos(e),a=aircraft(id);
    drag={pointer:e.pointerId,id:a?id:null,part,from:q,center:[...center],moved:false,off:a?(offsets.get(id)||[cam().project([a.x,a.y])[0]>width-145?-128:15,cam().project([a.x,a.y])[1]<48?18:-18]):null};
    svg.setPointerCapture(e.pointerId);});
-  svg.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId||mode)return;const q=pos(e),dx=q[0]-drag.from[0],dy=q[1]-drag.from[1];if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;
+  svg.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const q=pos(e),dx=q[0]-drag.from[0],dy=q[1]-drag.from[1];if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;if(mode)return;
    if(drag.id&&drag.part==='label'){offsets.set(drag.id,[drag.off[0]+dx,drag.off[1]+dy]);selected=drag.id;}else if(!drag.id){const sc=cam().scale;center=[drag.center[0]-dx/sc,drag.center[1]-dy/sc];}draw();});
   svg.addEventListener('pointerup',e=>finish(e));svg.addEventListener('pointercancel',e=>finish(e,true));svg.addEventListener('lostpointercapture',e=>finish(e,true));
   svg.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1),-300,300)*.002),pos(e));},{passive:false});
