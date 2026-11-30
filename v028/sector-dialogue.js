@@ -24,8 +24,13 @@ window.createSectorDialogue=function(sim){
  const unsafeNumber=/\d\s*\.\s*\d|\b(?:decimal|point)\b|(?:^|\s)[+-]\s*\d/i;
  function inspect(raw,aircraft=sim.aircraft,fixes=sim.fixes,now=Date.now()){
   const addr=base.address(normalizeFrequency(raw),aircraft);
-  if(!addr||!sim.available(addr.a))return {ok:false,read:'',error:'No unique active callsign on central frequency.',kind:'silent'};
+  if(!addr||(!sim.available(addr.a)&&!sim.canCall(addr.a)))return {ok:false,read:'',error:'No unique active callsign on central frequency.',kind:'silent'};
   const {a,rest}=addr;
+  const initialCall=/^(?:central(?: control)?(?:[ ,]+(?:radio check|report flight level))?|radio check|report flight level|how do you read)?$/;
+  if(sim.canCall(a)){
+   if(!initialCall.test(rest))return {ok:false,read:'',error:'Inbound aircraft has not established contact; call the aircraft first.',kind:'silent'};
+   return {ok:true,aircraft:a,ops:[],kind:'initial-call',read:sim.central.name+', '+call(a)+', flight level '+P.level(Math.round(a.fl))};
+  }
   const fail=(kind,read,error)=>({ok:false,aircraft:a,read:read+', '+call(a),error,kind});
   if(/^contact\b/.test(rest)){
    if(!a.identified)return fail('clarify','Say again','Identify aircraft first.');
@@ -37,7 +42,7 @@ window.createSectorDialogue=function(sim){
    return {ok:true,aircraft:a,ops:[],kind:'transfer',target:target.id,read:spokenFreq(f)+', '+call(a)};
   }
   if(unsafeNumber.test(raw))return fail('clarify','Say again','Ambiguous numeric notation outside a frequency instruction.');
-  const id=rest.match(/^identified(?:[ ,]+(?:and )?(.+))?$/);
+  const id=rest.match(/^(?:identified|radar contact)(?:[ ,]+(?:and )?(.+))?$/);
   if(id){
    if(!id[1])return {ok:true,aircraft:a,ops:[{kind:'identify'}],read:'',kind:'identified'};
    const r=base.inspect(a.id+' '+id[1],aircraft,fixes,now);
@@ -50,7 +55,7 @@ window.createSectorDialogue=function(sim){
  }
  function process(raw,aircraft=sim.aircraft,fixes=sim.fixes,now=Date.now()){
   const r=inspect(raw,aircraft,fixes,now);
-  if(r.aircraft){if(['transfer','identified','identified-clearance'].includes(r.kind)||!r.aircraft.identified||unsafeNumber.test(raw)||/^contact\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')||/^identified\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')){base.forget(r.aircraft.id);}else if(r.kind==='clearance'&&r.ops?.some(o=>o.kind==='resume'))base.forget(r.aircraft.id);else return base.process(r.aircraft.id+' '+base.address(normalizeFrequency(raw),aircraft).rest,aircraft,fixes,now);}
+  if(r.aircraft){if(['transfer','identified','identified-clearance','initial-call'].includes(r.kind)||!r.aircraft.identified||unsafeNumber.test(raw)||/^contact\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')||/^(?:identified|radar contact)\b/.test(base.address(normalizeFrequency(raw),aircraft)?.rest||'')){base.forget(r.aircraft.id);}else if(r.kind==='clearance'&&r.ops?.some(o=>o.kind==='resume'))base.forget(r.aircraft.id);else return base.process(r.aircraft.id+' '+base.address(normalizeFrequency(raw),aircraft).rest,aircraft,fixes,now);}
   return r;
  }
  return {inspect,process,clear(){base.clear();},spokenFreq,call};
