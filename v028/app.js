@@ -37,6 +37,7 @@ function controls(){
  const local=whisper(),p=LocalASR.phase,busy=active(),recording=local?p==='recording':Radio.listening;
  for(const id of ['recognitionLang','recognitionMode','backend','pttKey','prepareLocal'])$(id).disabled=busy;
  $('recognitionLang').disabled=busy||local;$('backend').disabled=busy||!local;
+ run.disabled=!running&&(preparing||p==='preparing');
  $('releaseModel').disabled=Radio.busy||(!local&&!preparing&&!Radio.listening);
  $('radioCheck').disabled=busy;$('replay').disabled=!lastRead||busy;
  ptt.disabled=Radio.busy||preparing||(local?(p!=='idle'&&p!=='recording')||!LocalASR.ready:!Radio.supported);
@@ -81,21 +82,22 @@ function handleVoice(candidates,timing){
 }
 function vocabulary(){const hints=new Map();const add=(phrase,boost)=>hints.set(phrase,Math.max(hints.get(phrase)||0,boost));for(const a of Sim.aircraft.filter(a=>Sim.available(a))){const call=a.telephony+' '+Phraseology.number(a.id.slice(3));add(a.telephony,3);add(call,3);add(Phraseology.voice(call),2);add(a.telephony+' '+a.id.slice(3),2);}for(const fix of Object.keys(Sim.fixes))add(fix,2);for(const p of ['turn left heading','turn right heading','fly heading','climb to flight level','descend to flight level','maintain flight level','reduce speed','increase speed','maintain present speed','proceed direct','report heading','report flight level','say again','niner','knots','identified','contact East Control','contact West Control','contact North Control','contact South Control','decimal','resume own navigation'])add(p,2);return [...hints].map(([phrase,boost])=>({phrase,boost}));}
 function resetRecognition(){generation++;pending=null;keyHeld=null;preparing=false;Radio.cancel();LocalASR.release();localReadyLang=null;localQuality=null;controls();}
-$('prepareLocal').onclick=async()=>{
- if(active())return;Radio.init();const mode=$('recognitionMode').value;
+async function prepareEngine(){
+ if(active())return;const mode=$('recognitionMode').value;
  if(whisper()){if(!LocalASR.supported){status.textContent='Local recording unavailable; choose Chrome or typed instructions.';return;}LocalASR.prepare(mode,$('backend').value,t=>status.textContent=t,controls);return;}
  if(mode==='standard'){status.textContent=Radio.supported?'Chrome standard ready (may use online recognition).':'Chrome recognition unavailable.';return;}
  preparing=true;controls();const g=generation,lang=$('recognitionLang').value;
  try{const ready=await Radio.prepareLocal(lang,t=>{if(g===generation)status.textContent=t;});if(g!==generation)return;localReadyLang=ready?lang:null;localQuality=ready?.quality||null;}
  catch(e){if(g===generation)status.textContent=e.message;}finally{if(g===generation){preparing=false;controls();}}
-};
-for(const id of ['recognitionMode','backend','recognitionLang'])$(id).onchange=()=>{resetRecognition();status.textContent=whisper()?'Prepare selected Whisper model.':$('recognitionMode').value==='local'?'Prepare local language pack.':'Chrome standard selected.';};
+}
+$('prepareLocal').onclick=prepareEngine;
+for(const id of ['recognitionMode','backend','recognitionLang'])$(id).onchange=()=>{resetRecognition();prepareEngine();};
 $('releaseModel').onclick=()=>{resetRecognition();status.textContent='Recognition cancelled; model released. Prepare again if using local ASR.';};
 $('diag').onchange=controls;
 function startTransmission(){
  if(active())return;Radio.init();pending=null;$('heard').textContent='';$('latency').textContent='';const g=generation;
- if(whisper()){if(!LocalASR.ready){status.textContent='Prepare selected Whisper model first.';return;}LocalASR.start({status:t=>{if(g===generation)status.textContent=t;},change:controls,result:(text,timing)=>{if(g===generation)handleVoice([{transcript:text}],timing);}});return;}
- const local=$('recognitionMode').value==='local';if(local&&localReadyLang!==$('recognitionLang').value){status.textContent='Prepare local language pack first.';return;}
+ if(whisper()){if(!LocalASR.ready){status.textContent='Model not ready — click Retry / prepare engine.';return;}LocalASR.start({status:t=>{if(g===generation)status.textContent=t;},change:controls,result:(text,timing)=>{if(g===generation)handleVoice([{transcript:text}],timing);}});return;}
+ const local=$('recognitionMode').value==='local';if(local&&localReadyLang!==$('recognitionLang').value){status.textContent='Language pack not ready — click Retry / prepare engine.';return;}
  Radio.listen({lang:$('recognitionLang').value,continuous:true,local,quality:localQuality,hints:local?vocabulary():[],result:c=>{if(g===generation)pending=c;},preview:t=>{if(g===generation)$('heard').textContent=t;},status:t=>{if(g===generation)status.textContent=t;},end:info=>{if(g!==generation)return;controls();if(pending){const c=pending;pending=null;handleVoice(c);}else if(!info.failed){status.textContent='No final speech recognised — try again';log('RECOGNITION','No final transcript received','error');}else log('RECOGNITION',status.textContent,'error');}});controls();
 }
 function stopTransmission(){if(whisper()){const wasStarting=LocalASR.phase==='starting';LocalASR.stop();if(wasStarting){status.textContent='Microphone opening cancelled; hold PTT until microphone active.';controls();}}else if(Radio.listening){status.textContent='Finishing transmission…';Radio.stop();controls();}}
@@ -105,8 +107,8 @@ window.addEventListener('keyup',e=>{if(e.code!==keyHeld)return;e.preventDefault(
 window.addEventListener('blur',()=>{if(keyHeld){keyHeld=null;stopTransmission();}});
 $('command').onsubmit=e=>{e.preventDefault();if(active())return;Radio.init();const t=$('clearance').value;$('clearance').value='';command(t);};
 run.onclick=()=>{Radio.init();running=!running;run.textContent=running?'Pause':'Start';};
-$('reset').onclick=()=>{resetRecognition();lastRead=null;PilotDialogue.clear();$('heard').textContent='';$('latency').textContent='';running=false;radioQueue=[];nextRadio=0;Sim.reset();run.textContent='Start';$('log').replaceChildren();status.textContent='Exercise reset; prepare local model again.';controls();draw();};
+$('reset').onclick=()=>{resetRecognition();lastRead=null;PilotDialogue.clear();$('heard').textContent='';$('latency').textContent='';running=false;radioQueue=[];nextRadio=0;Sim.reset();run.textContent='Start';$('log').replaceChildren();status.textContent='Exercise reset; preparing recognition…';controls();draw();prepareEngine();};
 $('audio').onchange=e=>Radio.setMode(e.target.value);$('clearLog').onclick=()=>$('log').replaceChildren();
 window.addEventListener('pagehide',()=>{generation++;LocalASR.release();Radio.cancel();});
-function tick(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(running){Sim.step(dt*Number($('rate').value));radioQueue.push(...Sim.drainEvents());if(now-lastDraw>=200){draw();lastDraw=now;}pumpRadio(now);}requestAnimationFrame(tick);}draw();controls();if(!LocalASR.supported)status.textContent='Local ASR unavailable — choose Chrome or typed instructions.';requestAnimationFrame(tick);
+function tick(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(running){Sim.step(dt*Number($('rate').value));radioQueue.push(...Sim.drainEvents());if(now-lastDraw>=200){draw();lastDraw=now;}pumpRadio(now);}requestAnimationFrame(tick);}draw();controls();requestAnimationFrame(tick);prepareEngine();
 })().catch(e=>{document.getElementById('status').textContent='Simulator setup failed: '+e.message;console.error(e);});
