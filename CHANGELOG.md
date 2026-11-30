@@ -1,4 +1,10 @@
 # Changelog
+## v0.2.8 (sector operations)
+- Add isolated /v028/ with editable JSON scenario, central sector, four lateral neighbours, six routes and 12 scheduled flights.
+- Separate position, radio frequency, identification and ownership; autonomous initial contact queue; IDENTIFIED alone or with clearance; voice/typed frequency transfers with readback-gated switch and boundary-gated control transfer.
+- Traffic state colours, sector labels, counts, inbound/outbound lists, missed-transfer alerts and route resumption.
+- Reuse tested v0.2.7 recognition and clarification baseline; no paid services or admin rights required.
+- 45 programmatic checks passed; live browser integration and Pages deployment unverified.
 ## v0.2.7 (integrated simulator)
 - Add /v027/ desktop simulator, preserving root v0.2.4 and both speech labs.
 - Medium ATC default, Small ATC alternative, native Chrome recognition modes, explicit preparation, microphone lifecycle and diagnostics.
