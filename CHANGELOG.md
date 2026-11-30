@@ -1,4 +1,10 @@
 # Changelog
+## v0.2.9 (enhanced radar HMI)
+- Isolated /v029/ preserves v0.2.8.6 scenario, sector logic and voice dialogue.
+- Cursor-centred zoom/pan, constant-size symbols and draggable labels, selection, planned/cleared route overlays, configurable vectors/history, live range and bearing, independent layers, expanded radar, fixed desktop radar and scrollable side panels.
+- Subdued grey transferred aircraft; amber pending transfers; actual alerts retain priority.
+- Persist display preferences locally, collapse speech settings and retain keyboard PTT. Dynamic traffic remains next (v0.2.10).
+- 37 programmatic and 17 mocked-DOM checks passed; actual Chrome and Pages deployment pending.
 ## v0.2.8.6 (Finnair callsign recognition)
 - Accept explicit Finair, Finn Air, Finn-air and Fin Air aliases for Finnair. Exact flight-number and unique-aircraft validation retained, with canonical pilot readback.
 - 23 programmatic checks passed; live browser verification pending.
