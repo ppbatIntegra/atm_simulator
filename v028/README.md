@@ -27,6 +27,9 @@ All positions, frequencies and coordination procedures are fictional exercise da
 ## v0.2.8.2 frequency recognition patch
 22 regression checks passed for equivalent transcripts, wrong channels, mismatched sectors, transfer eligibility, normal numerical validation and clarification. Actual spoken-frequency recognition on the target browser is not independently verified.
 
+## v0.2.8.3
+CONTACT accepts sector names or designators followed by ON, ON FREQUENCY, ON THE FREQUENCY, or ON CHANNEL. The exact reported failing transmission (Speedbird 789 contact West on one two five decimal two five zero) now passes. Sixteen checks passed; live browser verification pending.
+
 ## Scope and limitations
 - Simplified pre-coordinated lateral transfers only; no OLDI, electronic coordination, adjacent-sector controller positions, vertical handovers, or re-contact after a completed transfer. Vertical limits are displayed and deviations flagged, not full vertical sector modelling.
 - Initial contact/identification and transfer conventions are exercise assumptions. No actual surveillance identification verification, real-world separation certification, aircraft performance database or validated ATCO training.
