@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.8.1 (automatic speech preparation)
+- Automatically prepare the default Medium ATC model on launch and the selected engine on changes or exercise reset; reuse browser-cached model weights where available.
+- Retain cancellation and manual retry. Prevent starting a new exercise while recognition preparation is in progress. No automatic microphone activation.
 ## v0.2.8 (sector operations)
 - Add isolated /v028/ with editable JSON scenario, central sector, four lateral neighbours, six routes and 12 scheduled flights.
 - Separate position, radio frequency, identification and ownership; autonomous initial contact queue; IDENTIFIED alone or with clearance; voice/typed frequency transfers with readback-gated switch and boundary-gated control transfer.
