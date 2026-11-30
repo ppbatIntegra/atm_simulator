@@ -21,14 +21,14 @@ window.LocalASR=(()=>{
  }
  async function start({status,change,result}){
   if(!ready||phase!=='idle')return false;
-  const token=epoch;current={id:++seq,status,change,result,finish:0};phase='starting';change();status('Opening microphone…');
-  const fail=msg=>{if(token!==epoch)return;cleanup();current=null;phase='idle';status(msg);change();};
+  const token=epoch;current={id:++seq,status,change,result,finish:0};const request=current;phase='starting';change();status('Opening microphone…');
+  const fail=msg=>{if(token!==epoch||current!==request)return;cleanup();current=null;phase='idle';status(msg);change();};
   try{const media=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-   if(token!==epoch||!current||phase!=='starting'){media.getTracks().forEach(t=>t.stop());return false;}
+   if(token!==epoch||current!==request||phase!=='starting'){media.getTracks().forEach(t=>t.stop());return false;}
    stream=media;const chunks=[];rec=new MediaRecorder(media);const capture=rec;
    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
    rec.onerror=e=>fail(e.error?.message||'Recorder error');
-   rec.onstop=async()=>{if(token!==epoch||!current||phase!=='processing')return;const c=current;const blob=new Blob(chunks,{type:capture.mimeType||chunks[0]?.type});cleanup();
+   rec.onstop=async()=>{if(token!==epoch||current!==request||phase!=='processing')return;const c=current;const blob=new Blob(chunks,{type:capture.mimeType||chunks[0]?.type});cleanup();
     try{const a=await pcm(blob);if(token!==epoch||current!==c)return;let sum=0;for(const x of a)sum+=x*x;if(Math.sqrt(sum/a.length)<.001){current=null;phase='idle';status('No audible transmission; no clearance applied.');change();return;}
      status('Interpreting transmission locally…');worker.postMessage({type:'transcribe',id:c.id,audio:a.buffer},[a.buffer]);
     }catch(e){fail(e.message);}
@@ -36,8 +36,7 @@ window.LocalASR=(()=>{
    rec.start();phase='recording';status('Microphone active — speak now');change();timer=setTimeout(stop,25000);return true;
   }catch(e){fail('Microphone: '+e.message);return false;}
  }
- function stop(){if(phase==='starting'){epoch++;cleanup();current=null; // invalidate pending microphone request and its worker callbacks; require fresh preparation
-  if(worker)worker.terminate();worker=null;ready=false;phase='idle';return;}
+ function stop(){if(phase==='starting'){cleanup();current=null;phase='idle';return;}
   if(phase!=='recording'||!current)return;current.finish=performance.now();phase='processing';current.status('Finishing transmission…');current.change();clearTimeout(timer);rec.stop();
  }
  return {prepare,start,stop,release,get ready(){return ready},get phase(){return phase},get supported(){return !!(window.Worker&&window.MediaRecorder&&navigator.mediaDevices?.getUserMedia&&window.AudioContext&&window.OfflineAudioContext);}};
