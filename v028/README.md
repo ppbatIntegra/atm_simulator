@@ -38,6 +38,9 @@ CONTACT accepts sector names or designators followed by ON, ON FREQUENCY, ON THE
 ## v0.2.8.5 — PTT keyboard handling
 The configured hold-to-talk key is reserved before checking key repeats or radio availability, including when a button is focused. Space no longer scrolls the page while held or while the radio is busy. Text entry and select controls retain normal keyboard operation; V and Off options are unchanged. Fourteen simulated keyboard checks passed; live browser verification pending.
 
+## v0.2.8.6 — Finnair recognition aliases
+Accept observed ASR spellings Finair, Finn Air, Finn-air and Fin Air as Finnair, while requiring an exact active flight number and a unique addressed aircraft. Canonical Finnair readback is retained. 23 programmatic checks passed; live browser verification pending.
+
 ## Scope and limitations
 - Simplified pre-coordinated lateral transfers only; no OLDI, electronic coordination, adjacent-sector controller positions, vertical handovers, or re-contact after a completed transfer. Vertical limits are displayed and deviations flagged, not full vertical sector modelling.
 - Initial contact/identification and transfer conventions are exercise assumptions. No actual surveillance identification verification, real-world separation certification, aircraft performance database or validated ATCO training.
