@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.4
+- Probe supported local recognition quality tiers and default language pack; report availability diagnostics and apply selected quality.
+- Return to standard mode when no usable pack is available. Actual Chrome pack availability remains device-dependent.
 ## v0.2.2
 - Request up to five speech alternatives; show live transcript and recognition errors.
 - Desktop capture stays active until Finish; UK/US recognition selector.
