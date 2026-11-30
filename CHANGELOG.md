@@ -1,4 +1,10 @@
 # Changelog
+## v0.2.7 (integrated simulator)
+- Add /v027/ desktop simulator, preserving root v0.2.4 and both speech labs.
+- Medium ATC default, Small ATC alternative, native Chrome recognition modes, explicit preparation, microphone lifecycle and diagnostics.
+- Mouse toggle and configurable keyboard hold-to-talk; local GPU with CPU initialization fallback.
+- Independent callsign checks, general/targeted Say again, aircraft-specific pending parameter with 60-second timeout, repeat and Unable responses; no partial application.
+- 25 dialogue checks, syntax and DOM bindings passed. Integrated browser and deployment still unverified.
 ## v0.2.6 (ATC model benchmark)
 - Add isolated /lab/v026/ with pinned ATC Small and Medium ONNX models, Base and Chrome controls.
 - Opt-in tab-memory recordings, playback, individual and batch same-audio replay, clip IDs in CSV.
