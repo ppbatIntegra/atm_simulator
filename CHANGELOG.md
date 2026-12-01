@@ -2,6 +2,7 @@
 ## v0.2.10.6 (radio occupancy and request repetition)
 - Reserve frequency while keyboard or mouse PTT is active, even if ASR ends early; process deferred results on release. Pilot queue waits for recognition and readback.
 - Repeat unacknowledged pilot requests at 60 simulated second intervals when eligible and radio free. Acknowledgement cancels queued repeats; count repetitions separately.
+- Add Aegean (AEE) callsign transcript aliases; preserve exact flight-number matching. 27 alias/regression checks passed.
 - 15 request-state and 16 mocked radio/PTT checks passed. Live browser verification pending. GEN-3 unchanged.
 ## v0.2.10.5 (protected exercise opening)
 - GEN-3 validates initially assumed trajectories for 120 simulated seconds, adjusts initial placement/levels before start, and extends inbound admission to the remaining opening period. No controller-facing prediction or in-flight automatic clearance changes.
