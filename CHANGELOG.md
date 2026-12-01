@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.10.5 (protected exercise opening)
+- GEN-3 validates initially assumed trajectories for 120 simulated seconds, adjusts initial placement/levels before start, and extends inbound admission to the remaining opening period. No controller-facing prediction or in-flight automatic clearance changes.
+- Reproduced GEN2-248DBDCA (seed c724f7ee35eb39e1), UAE100/DAL104 at second 31. 633 checks passed including 75 high-density opening tests; no initial aircraft omitted in those runs. Statistics expose adjustments and omissions. Live testing pending.
 ## v0.2.10.4 (measurement-mode label dragging)
 - Move labels while measuring; retain current endpoints and selection. Clicks still pick endpoints. 16 mocked-DOM checks passed; live Chrome verification pending.
 ## v0.2.10.3 (callsign aliases)
