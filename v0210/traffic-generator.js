@@ -1,6 +1,6 @@
 'use strict';
 window.TrafficGenerator=(()=>{
- const version='GEN-2';
+ const version='GEN-3';
  // ICAO operator codes, configured spoken designators and representative types.
  const roster=[
  ['DLH','Lufthansa','A320 B738 A321'],['KLM','KLM','B738 A321 E195'],['BAW','Speedbird','A319 A320 A321'],['AFR','Air France','A220 A320 A321'],['SAS','Scandinavian','A320 A321'],['THY','Turkish','B738 A321'],['IBE','Iberia','A320 A321'],['AUA','Austrian','A320 E195'],['SWR','Swiss','A220 A320'],['FIN','Finnair','A319 A320 A321'],['LOT','LOT','E195 B738'],['TAP','Air Portugal','A320 A321'],['RYR','Ryanair','B738'],['EZY','Easy','A319 A320 A321'],['EJU','Alpine','A320 A321'],['EIN','Shamrock','A320 A321'],['UAE','Emirates','B77W A388'],['QTR','Qatari','B77W A359'],['ETD','Etihad','B789 A359'],['WZZ','Wizzair','A320 A321'],['VLG','Vueling','A320 A321'],['AEE','Aegean','A320 A321'],['BEL','Beeline','A319 A320'],['EWG','Eurowings','A319 A320'],['NAX','Nor Shuttle','B738'],['ICE','Iceair','B752 B38M'],['AAL','American','B789 B77W'],['UAL','United','B789 B77W'],['DAL','Delta','A333 A359'],['ACA','Air Canada','B789 B77W'],['SIA','Singapore','A359 B77W'],['JAL','Japan Air','B789 B77W'],['ANA','All Nippon','B789 B77W'],['KAL','Korean Air','B789 B77W']];
@@ -10,7 +10,7 @@ window.TrafficGenerator=(()=>{
  function rng(seed){let x=hash(seed);return ()=>{x=(x+0x6D2B79F5)|0;let t=Math.imul(x^x>>>15,1|x);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296;};}
  const bounded=(x,lo,hi,d)=>Number.isFinite(Number(x))&&x!==''?Math.max(lo,Math.min(hi,Math.round(Number(x)))):d;
  function validate(s={}){return {rate:bounded(s.rate,5,60,20),initial:bounded(s.initial,0,15,3),vertical:bounded(s.vertical,0,60,20),complexity:['low','moderate','high'].includes(s.complexity)?s.complexity:'moderate',duration:['15','30','60','continuous'].includes(String(s.duration))?String(s.duration):'30',seed:String(s.seed??defaults.seed).trim().slice(0,80)||defaults.seed,levelRequests:bounded(s.levelRequests,0,100,25),directRequests:bounded(s.directRequests,0,100,30),backgroundRate:bounded(s.backgroundRate,0,40,0)};}
- function identity(s,manual=false){return 'GEN2-'+hash(JSON.stringify(validate(s))+'|'+(manual?'manual':'auto')).toString(16).padStart(8,'0').toUpperCase();}
+ function identity(s,manual=false){return 'GEN3-'+hash(JSON.stringify(validate(s))+'|'+(manual?'manual':'auto')).toString(16).padStart(8,'0').toUpperCase();}
  const boundary={ALFA:'W',JULIET:'W',DELTA:'W',BRAVO:'E',KILO:'E',CHARLIE:'E',FOXTROT:'N',HOTEL:'N',GOLF:'S',INDIA:'S'};
  const outward={W:[-1,0],E:[1,0],N:[0,-1],S:[0,1]};
  function routes(base){const out=JSON.parse(JSON.stringify(base.routes));const add=(id,points)=>{const end=base.fixes[points.at(-1)],v=outward[boundary[points.at(-1)]];out[id]=[...points,[v[0]<0?-1:v[0]>0?201:end[0],v[1]<0?-1:v[1]>0?131:end[1]]];};
@@ -47,7 +47,13 @@ window.TrafficGenerator=(()=>{
   const lanes=[[[.5,12],[W+1,12]],[[W-.5,22],[-1,22]],[[.5,H-12],[W+1,H-12]],[[W-.5,H-22],[-1,H-22]],[[18,.5],[18,H+1]],[[35,H-.5],[35,-1]],[[W-18,.5],[W-18,H+1]],[[W-35,H-.5],[W-35,-1]]];
   for(let i=0;i<lanes.length;i++)rts['BG_'+i]=[lanes[i][1]];
   function nextBackground(){if(!s.backgroundRate||bgAt>=limit||bgUsed.size>=roster.length*100)return null;let op=bp(roster),id;for(let i=0;i<roster.length*100;i++){id=op[0]+(900+(bgSerial+i)%100);if(!bgUsed.has(id))break;if(i%100===99)op=roster[(roster.indexOf(op)+1)%roster.length];}if(bgUsed.has(id))return null;bgUsed.add(id);bgSerial++;const lane=Math.floor(br()*lanes.length),fl=bp([250,270,290,310,330,350,370,390,410,430]),at=bgAt;bgAt+=3600/s.backgroundRate*(.8+.4*br());return {id,telephony:op[1],type:bp(op[2].split(' ')),fl,targetFL:fl,ias:280,gs:420+Math.floor(br()*5)*5,route:'BG_'+lane,position:[...lanes[lane][0]],at,assumed:false,background:true};}
-  return {settings:s,initial,routes:rts,next,nextBackground,limit,version,id:identity(s)};
+  function* openingCandidates(d){
+ yield d;
+ const pr=rng(s.seed+'|opening|'+d.id),start=base.fixes[rts[d.route][0]],end=base.fixes[rts[d.route][1]],delta=d.targetFL-d.fl;
+ for(let i=0;i<240;i++){const fraction=.08+.84*pr(),position=start.map((v,j)=>v+(end[j]-v)*fraction),fl=i<24?d.fl:250+10*Math.floor(pr()*21),targetFL=i<120?fl+delta:fl;if(targetFL<250||targetFL>450)continue;yield {...d,position,fl,targetFL};}
+ for(let fl=250;fl<=450;fl+=10)for(let k=1;k<=9;k++){const fraction=k/10;yield {...d,fl,targetFL:fl,position:start.map((v,j)=>v+(end[j]-v)*fraction)};}
+ }
+ return {settings:s,initial,routes:rts,next,nextBackground,openingCandidates,limit,version,id:identity(s)};
  }
  return {version,roster:roster.map(([code,telephony,types])=>({code,telephony,types})),defaults,presets,validate,identity,create};
 })();
