@@ -9,7 +9,218 @@ window.createSectorDialogue=function(sim){
  P.normalize=function(raw){let t=String(raw).toLowerCase();for(const [alias,canonical] of Object.entries(telephonyAliases)){if(!roster.some(a=>a.telephony.toLowerCase()===canonical)||roster.some(a=>a.telephony.toLowerCase()===alias))continue;const pattern=alias.split(' ').join('[ -]+');t=t.replace(new RegExp('\\b'+pattern+'(?=\\s|\\d|,|$)','g'),canonical+' ');}for(const code of codes){const pattern=code.split('').join('[. -]*');t=t.replace(new RegExp('\\b'+pattern+'(?=\\s|\\d)','g'),code+' ');}for(const name of new Set(roster.map(a=>a.telephony.toLowerCase()))){const compact=name.replace(/ /g,'');if(compact!==name)t=t.replace(new RegExp('\\b'+compact+'(?=\\s|\\d)','g'),name+' ');t=t.replace(new RegExp('\\b'+name+'(?=\\d)','g'),name+' ');}t=originalNormalize(t);
  // Explicit candidate ASR variants, after digit normalisation. Require a
  // complete three-digit flight identifier; do not infer or repair digits.
- const candidateAliases={'beeline':['bee line','be line','b line','bee lien','beeline'], 'etihad':['eti had','ethi had','ethihad','etih ad','etihadd','itihad','ittihad','etti had','etty had','ettyhad','it had'], 'aegean':['agean','aegian','egean','agian','aegeon','egeon','a gean','a jean','a gian','ae gean','age an']};
+ const candidateAliases={
+   "lufthansa": [
+     "luft hansa",
+     "lufthanza",
+     "luf thansa"
+   ],
+   "klm": [
+     "kay el em",
+     "k el m",
+     "kay l m"
+   ],
+   "speedbird": [
+     "speed bird",
+     "speed bred",
+     "british airways"
+   ],
+   "air france": [
+     "airfrance",
+     "air frans",
+     "air france airlines"
+   ],
+   "scandinavian": [
+     "scandin avian",
+     "scandanavian",
+     "scandinavian airlines",
+     "s a s"
+   ],
+   "turkish": [
+     "turkish airlines",
+     "turkish air"
+   ],
+   "iberia": [
+     "iberian",
+     "i beria",
+     "iberia airlines"
+   ],
+   "austrian": [
+     "austrian airlines",
+     "austrian air",
+     "aus trian"
+   ],
+   "swiss": [
+     "swiss air",
+     "swissair",
+     "swiss international",
+     "swiss international air lines",
+     "swiss international airlines"
+   ],
+   "finnair": [
+     "finair",
+     "finn air",
+     "fin air",
+     "finnair airlines"
+   ],
+   "lot": [
+     "l o t",
+     "lot polish",
+     "lot polish airlines"
+   ],
+   "air portugal": [
+     "airportugal",
+     "air portu gal",
+     "tap air portugal",
+     "tap portugal",
+     "tap air"
+   ],
+   "ryanair": [
+     "ryan air",
+     "ryan er",
+     "ryan airways"
+   ],
+   "easy": [
+     "e z y",
+     "easyjet uk",
+     "easy jet uk",
+     "easyjet united kingdom",
+     "easy jet united kingdom"
+   ],
+   "alpine": [
+     "al pine",
+     "al pin",
+     "alpin",
+     "easyjet europe",
+     "easy jet europe"
+   ],
+   "shamrock": [
+     "sham rock",
+     "shamrok",
+     "aer lingus",
+     "air lingus",
+     "aerlingus"
+   ],
+   "emirates": [
+     "emir ats",
+     "emir ates",
+     "emirates airlines"
+   ],
+   "qatari": [
+     "qatar i",
+     "katari",
+     "katary",
+     "qatar airways",
+     "qatar airlines"
+   ],
+   "etihad": [
+     "eti had",
+     "ethi had",
+     "ethihad",
+     "etih ad",
+     "etihadd",
+     "itihad",
+     "ittihad",
+     "etti had",
+     "etty had",
+     "ettyhad",
+     "it had",
+     "etihad airways",
+     "etihad airlines"
+   ],
+   "wizzair": [
+     "wizz air",
+     "wiz air",
+     "wizair",
+     "whiz air",
+     "whizz air",
+     "wizz air hungary"
+   ],
+   "vueling": [
+     "vue ling",
+     "vu eling",
+     "vuel ing",
+     "vueling airlines"
+   ],
+   "aegean": [
+     "agean",
+     "aegian",
+     "egean",
+     "agian",
+     "aegeon",
+     "egeon",
+     "a gean",
+     "a jean",
+     "a gian",
+     "ae gean",
+     "age an",
+     "aegean airlines"
+   ],
+   "beeline": [
+     "bee line",
+     "be line",
+     "b line",
+     "bee lien",
+     "brussels airlines",
+     "brussels air"
+   ],
+   "eurowings": [
+     "euro wings",
+     "euro wing",
+     "eurowing"
+   ],
+   "nor shuttle": [
+     "norwegian shuttle",
+     "norwegian air shuttle",
+     "norwegian",
+     "nor shutt le",
+     "norshuttle"
+   ],
+   "iceair": [
+     "ice air",
+     "ice land air",
+     "icelandair",
+     "iceland air"
+   ],
+   "american": [
+     "american airlines",
+     "american air"
+   ],
+   "united": [
+     "united airlines",
+     "united air"
+   ],
+   "delta": [
+     "delta air lines",
+     "delta airlines",
+     "delta air"
+   ],
+   "air canada": [
+     "aircanada",
+     "air can ada"
+   ],
+   "singapore": [
+     "singapore airlines",
+     "singapore air",
+     "sing a pore"
+   ],
+   "japan air": [
+     "japanair",
+     "japan airlines",
+     "japan air lines"
+   ],
+   "all nippon": [
+     "allnippon",
+     "all nipon",
+     "all nippon airways",
+     "all nippon airlines"
+   ],
+   "korean air": [
+     "koreanair",
+     "korean airlines",
+     "korean air lines"
+   ]
+ };
  for(const [canonical,variants] of Object.entries(candidateAliases)){
   if(!roster.some(a=>a.telephony.toLowerCase()===canonical))continue;
   for(const alias of variants){
@@ -17,6 +228,8 @@ window.createSectorDialogue=function(sim){
    t=t.replace(new RegExp('(^|[ ,])'+alias+'\\s*(\\d{3})(?=$|[ ,])','g'),(_,prefix,digits)=>prefix+canonical+' '+digits);
   }
  }
+ const alphabet=['al(?:fa|pha)','bravo','charlie','delta','echo','foxtrot','golf','hotel','india','juliett?','kilo','lima','mike','november','oscar','papa','quebec','romeo','sierra','tango','uniform','victor','whiskey','x ray','yankee','zulu'];
+ for(const code of codes){const phonetic=[...code].map(c=>alphabet[c.charCodeAt(0)-97]).join(' +');t=t.replace(new RegExp('(^|[ ,])'+phonetic+' +(\\d{3})(?=$|[ ,])','g'),(_,prefix,digits)=>prefix+code+digits);}
  for(const code of codes)t=t.replace(new RegExp('\\b'+code+' (\\d{3})(?=$|[ ,])','g'),code+'$1');return t;};
  const call=a=>a.telephony+' '+P.number(a.id.slice(3));
  const signoff=/(?:^|[ ,]+)(goodbye|good bye|bye bye|bye|good morning|good afternoon|good evening|good night|good day|have a nice day|have a good day|see you|thank you|thanks)$/;
