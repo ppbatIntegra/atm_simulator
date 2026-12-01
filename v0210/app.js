@@ -1,5 +1,5 @@
 'use strict';
-(async()=>{const response=await fetch('./scenario.json?v=0210');if(!response.ok)throw Error('Scenario load: '+response.status);window.Sim=createSectorSim(await response.json());window.PilotDialogue=createSectorDialogue(Sim);const $=id=>document.getElementById(id), radar=$('radar'), status=$('status'),ptt=$('ptt'),radarPtt=$('radarPtt'),run=$('run');let running=false,finished=false,modeLocked=false,last=performance.now(),pending=null,generation=0,lastRead=null,localReadyLang=null,localQuality=null,preparing=false,keyHeld=null,radioQueue=[],nextRadio=0,lastDraw=0;$('radioTitle').textContent=Sim.central.name+' · '+Sim.central.frequency;$('scopeInfo').textContent='N ↑ · '+Sim.config.bounds.join(' × ')+' NM · FL'+Sim.config.floor+'–'+Sim.config.ceiling;
+(async()=>{const response=await fetch('./scenario.json?v=0210');if(!response.ok)throw Error('Scenario load: '+response.status);window.Sim=createSectorSim(await response.json());window.PilotDialogue=createSectorDialogue(Sim);const $=id=>document.getElementById(id), radar=$('radar'), status=$('status'),ptt=$('ptt'),radarPtt=$('radarPtt'),run=$('run');let running=false,finished=false,modeLocked=false,last=performance.now(),pending=null,generation=0,lastRead=null,localReadyLang=null,localQuality=null,preparing=false,keyHeld=null,txHeld=false,deferredVoice=null,radioQueue=[],nextRadio=0,lastDraw=0;$('radioTitle').textContent=Sim.central.name+' · '+Sim.central.frequency;$('scopeInfo').textContent='N ↑ · '+Sim.config.bounds.join(' × ')+' NM · FL'+Sim.config.floor+'–'+Sim.config.ceiling;
 const HMI=RadarHMI.create(Sim,radar,{scope:$('radarScope'),onControl:electronicAction,onSelect:id=>{for(const row of $('traffic').children)row.classList.toggle('selected-aircraft',row.dataset.id===id);}});
 const state=a=>a.out?'EXITED':a.radio==='transferred'?(a.released?'TRANSFERRED':'RELEASE REQUIRED'):a.radio==='transferring'?'TRANSFER PENDING':a.identified&&Sim.assumed(a)?'ASSUMED':a.radio==='contacted'?(Sim.manualControl&&!Sim.assumed(a)?'ASSUME'+(a.identified?'':' / ID?'):'IDENTIFY'):a.radio==='missed'?'MISSED CONTACT':'INBOUND';
 function lockMode(){modeLocked=true;$('controlMode').disabled=true;}
@@ -26,22 +26,23 @@ function draw(){
 }
 function log(who,msg,kind=''){const d=document.createElement('div');d.className='entry '+kind;const b=document.createElement('b');b.textContent=who+': ';d.append(b,msg);$('log').append(d);$('log').scrollTop=$('log').scrollHeight;}
 const whisper=()=>['medium','small'].includes($('recognitionMode').value);
-const active=()=>preparing||Radio.busy||Radio.listening||LocalASR.phase!=='idle';
+const engineBusy=()=>preparing||Radio.busy||Radio.listening||LocalASR.phase!=='idle';
+const active=()=>txHeld||engineBusy();
 function controls(){
- const local=whisper(),p=LocalASR.phase,busy=active(),recording=local?p==='recording':Radio.listening;
+ const local=whisper(),p=LocalASR.phase,busy=active(),recording=txHeld;
  for(const id of ['recognitionLang','recognitionMode','backend','pttKey','prepareLocal'])$(id).disabled=busy;
  $('recognitionLang').disabled=busy||local;$('backend').disabled=busy||!local;
  run.disabled=finished||(!running&&(preparing||p==='preparing'));$('controlMode').disabled=modeLocked||busy;$('configureExercise').disabled=running||busy||keyHeld!==null;$('statsButton').disabled=running;
  $('releaseModel').disabled=Radio.busy||(!local&&!preparing&&!Radio.listening);
  $('radioCheck').disabled=busy;$('replay').disabled=!lastRead||busy;
- ptt.disabled=Radio.busy||preparing||(local?(p!=='idle'&&p!=='recording')||!LocalASR.ready:!Radio.supported);
- ptt.setAttribute('aria-pressed',String(recording));ptt.textContent=recording?'■ Finish transmission':Radio.busy?'RX · Pilot transmitting':p==='processing'?'Processing…':p==='starting'?'Opening microphone…':'● Transmit';
+ ptt.disabled=keyHeld!==null||(!txHeld&&(engineBusy()||(local?!LocalASR.ready:!Radio.supported)));
+ ptt.setAttribute('aria-pressed',String(recording));ptt.textContent=recording?(p==='starting'?'TX reserved · opening mic':p==='processing'||deferredVoice?'TX reserved · release PTT':'■ Finish transmission'):Radio.busy?'RX · Pilot transmitting':p==='processing'?'Processing…':p==='starting'?'Opening microphone…':'● Transmit';
  radarPtt.disabled=ptt.disabled;radarPtt.setAttribute('aria-pressed',String(recording));radarPtt.textContent=recording?'■ Finish TX':Radio.busy?'RX':p==='processing'?'Processing…':p==='starting'?'Opening mic…':'● PTT';
  $('clearance').disabled=busy;$('command').querySelector('button').disabled=busy;
  $('diagnosticsBlock').hidden=!$('diag').checked;
  $('radarRadio').textContent='Radio '+Sim.central.frequency+' · '+(recording?'TX':Radio.busy?'RX':p==='processing'?'PROCESSING':preparing||p==='preparing'?'LOADING':local&&!LocalASR.ready?'NOT READY':'CLEAR')+' · PTT '+($('pttKey').value==='Space'?'Space':$('pttKey').value==='KeyV'?'V':'off');
 }
-function playReadback(text,aircraft,after=()=>{},count=true){if(count)Sim.recordRadio();status.textContent='Pilot transmitting';const g=generation;Radio.speak(text,aircraft,error=>{if(g===generation){after(error);status.textContent=error||'Frequency clear';if(error)log('AUDIO',error,'error');nextRadio=performance.now()+800;controls();draw();}});controls();}
+function playReadback(text,aircraft,after=()=>{},count=true){if(txHeld||Radio.listening||LocalASR.phase==='starting'||LocalASR.phase==='recording'){log('SYSTEM','Pilot transmission blocked by controller PTT.','error');after('Controller transmitting');return;}if(count)Sim.recordRadio();status.textContent='Pilot transmitting';const g=generation;Radio.speak(text,aircraft,error=>{if(g===generation){after(error);status.textContent=error||'Frequency clear';if(error)log('AUDIO',error,'error');nextRadio=performance.now()+800;controls();draw();}});controls();}
 function pumpRadio(now){
  if(!running||active()||keyHeld||now<nextRadio)return;
  while(radioQueue.length){const event=radioQueue.shift(),a=event.aircraft;let text;if(event.type==='request'){if(!Sim.sendRequest(a,event.request))continue;text=PilotDialogue.requestReport(a,event.request);}else{if(!Sim.contact(a))continue;text=PilotDialogue.initialReport(a);}
@@ -60,9 +61,10 @@ function command(t){
  }
  nextRadio=performance.now()+800;controls();draw();
 }
-$('radioCheck').onclick=()=>{Radio.init();playReadback('Lufthansa one two three, readability five.',Sim.aircraft[0],undefined,false);};
-$('replay').onclick=()=>{if(lastRead){Radio.init();playReadback(lastRead.text,lastRead.aircraft,undefined,false);}};
+$('radioCheck').onclick=()=>{if(active())return;Radio.init();playReadback('Lufthansa one two three, readability five.',Sim.aircraft[0],undefined,false);};
+$('replay').onclick=()=>{if(lastRead&&!active()){Radio.init();playReadback(lastRead.text,lastRead.aircraft,undefined,false);}};
 function handleVoice(candidates,timing){
+ if(txHeld){deferredVoice={candidates,timing};controls();return;}
  const top=candidates[0]?.transcript||'';
  $('heard').textContent=top;$('latency').textContent=timing?'Inference '+timing.inferenceMs+' ms · Finish to result '+timing.elapsedMs+' ms · '+timing.device:'Chrome recognition';
  if(!top.trim()){status.textContent='No speech recognised — no clearance applied';return;}
@@ -77,7 +79,7 @@ function handleVoice(candidates,timing){
  command(top);
 }
 function vocabulary(){const hints=new Map();const add=(phrase,boost)=>hints.set(phrase,Math.max(hints.get(phrase)||0,boost));for(const a of Sim.aircraft.filter(a=>Sim.available(a)||Sim.canCall(a))){const call=a.telephony+' '+Phraseology.number(a.id.slice(3));add(a.telephony,3);add(call,3);add(Phraseology.voice(call),2);add(a.telephony+' '+a.id.slice(3),2);}for(const fix of Object.keys(Sim.fixes))add(fix,2);for(const p of ['turn left heading','turn right heading','fly heading','climb to flight level','descend to flight level','maintain flight level','reduce speed','increase speed','maintain present speed','proceed direct','report heading','report flight level','say again','niner','knots','identified','radar contact','Central Control','radio check','report flight level','contact East Control','contact West Control','contact North Control','contact South Control','decimal','resume own navigation','stand by','unable','expect higher flight level','expect lower flight level','expect flight level','expect direct'])add(p,2);return [...hints].map(([phrase,boost])=>({phrase,boost}));}
-function resetRecognition(){generation++;pending=null;keyHeld=null;preparing=false;Radio.cancel();LocalASR.release();localReadyLang=null;localQuality=null;controls();}
+function resetRecognition(){generation++;pending=null;keyHeld=null;txHeld=false;deferredVoice=null;preparing=false;Radio.cancel();LocalASR.release();localReadyLang=null;localQuality=null;controls();}
 async function prepareEngine(){
  if(active())return;const mode=$('recognitionMode').value;
  if(whisper()){if(!LocalASR.supported){status.textContent='Local recording unavailable; choose Chrome or typed instructions.';return;}LocalASR.prepare(mode,$('backend').value,t=>status.textContent=t,controls);return;}
@@ -93,13 +95,14 @@ try{const settings=JSON.parse(localStorage.getItem('atm-sandbox-ui-v029')||'{}')
 function saveUI(){try{localStorage.setItem('atm-sandbox-ui-v029',JSON.stringify({diag:$('diag').checked,open:$('recognitionSettings').open,ptt:$('pttKey').value}));}catch{}}
 $('diag').onchange=()=>{saveUI();controls();};$('recognitionSettings').addEventListener('toggle',saveUI);$('pttKey').onchange=()=>{saveUI();controls();};
 function startTransmission(){
- if(active())return;Radio.init();pending=null;$('heard').textContent='';$('latency').textContent='';const g=generation;
- if(whisper()){if(!LocalASR.ready){status.textContent='Model not ready — click Retry / prepare engine.';return;}LocalASR.start({status:t=>{if(g===generation)status.textContent=t;},change:controls,result:(text,timing)=>{if(g===generation)handleVoice([{transcript:text}],timing);}});return;}
- const local=$('recognitionMode').value==='local';if(local&&localReadyLang!==$('recognitionLang').value){status.textContent='Language pack not ready — click Retry / prepare engine.';return;}
- Radio.listen({lang:$('recognitionLang').value,continuous:true,local,quality:localQuality,hints:local?vocabulary():[],result:c=>{if(g===generation)pending=c;},preview:t=>{if(g===generation)$('heard').textContent=t;},status:t=>{if(g===generation)status.textContent=t;},end:info=>{if(g!==generation)return;controls();if(pending){const c=pending;pending=null;handleVoice(c);}else if(!info.failed){status.textContent='No final speech recognised — try again';log('RECOGNITION','No final transcript received','error');}else log('RECOGNITION',status.textContent,'error');}});controls();
+ if(active())return false;
+ const local=$('recognitionMode').value==='local';if(whisper()&&!LocalASR.ready){status.textContent='Model not ready — click Retry / prepare engine.';return false;}if(!whisper()&&(!Radio.supported||(local&&localReadyLang!==$('recognitionLang').value))){status.textContent='Recognition not ready — prepare engine or use typed instructions.';return false;}
+ txHeld=true;deferredVoice=null;controls();Radio.init();pending=null;$('heard').textContent='';$('latency').textContent='';const g=generation;
+ if(whisper()){LocalASR.start({status:t=>{if(g===generation)status.textContent=t;},change:controls,result:(text,timing)=>{if(g===generation)handleVoice([{transcript:text}],timing);}});return true;}
+ const started=Radio.listen({lang:$('recognitionLang').value,continuous:true,local,quality:localQuality,hints:local?vocabulary():[],result:c=>{if(g===generation)pending=c;},preview:t=>{if(g===generation)$('heard').textContent=t;},status:t=>{if(g===generation)status.textContent=t;},end:info=>{if(g!==generation)return;controls();if(pending){const c=pending;pending=null;handleVoice(c);}else if(!info.failed){status.textContent='No final speech recognised — try again';log('RECOGNITION','No final transcript received','error');}else log('RECOGNITION',status.textContent,'error');}});if(!started)txHeld=false;controls();return started;
 }
-function stopTransmission(){if(whisper()){const wasStarting=LocalASR.phase==='starting';LocalASR.stop();if(wasStarting){status.textContent='Microphone opening cancelled; hold PTT until microphone active.';controls();}}else if(Radio.listening){status.textContent='Finishing transmission…';Radio.stop();controls();}}
-function togglePTT(){if(keyHeld)return;if(Radio.listening||LocalASR.phase==='recording')stopTransmission();else startTransmission();}
+function stopTransmission(){txHeld=false;nextRadio=performance.now()+800;const result=deferredVoice;deferredVoice=null;if(result){handleVoice(result.candidates,result.timing);controls();return;}if(whisper()){const wasStarting=LocalASR.phase==='starting';LocalASR.stop();if(wasStarting){status.textContent='Microphone opening cancelled; hold PTT until microphone active.';controls();}}else if(Radio.listening){status.textContent='Finishing transmission…';Radio.stop();}controls();}
+function togglePTT(){if(keyHeld)return;if(txHeld)stopTransmission();else startTransmission();}
 ptt.onclick=radarPtt.onclick=togglePTT;
 // Reserve the configured PTT key before checking repeat or radio availability.
 // Keep text entry and native select controls usable; a focused button must not steal PTT.
@@ -109,13 +112,13 @@ window.addEventListener('keydown',e=>{
  if($('exerciseConfig').open||$('exerciseStats').open||!pttKeyMatches(e)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||typingTarget(e))return;
  e.preventDefault();
  if(e.repeat||keyHeld||active())return;
- keyHeld=e.code;startTransmission();
+ keyHeld=e.code;if(!startTransmission())keyHeld=null;controls();
 },true);
 window.addEventListener('keyup',e=>{
  if(e.code===keyHeld){e.preventDefault();keyHeld=null;stopTransmission();return;}
  if(pttKeyMatches(e)&&!typingTarget(e)&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)e.preventDefault();
 },true);
-window.addEventListener('blur',()=>{if(keyHeld){keyHeld=null;stopTransmission();}});
+window.addEventListener('blur',()=>{if(keyHeld||txHeld){keyHeld=null;stopTransmission();}});
 $('command').onsubmit=e=>{e.preventDefault();if(active())return;Radio.init();const t=$('clearance').value;$('clearance').value='';command(t);};
 $('controlMode').onchange=()=>{if(modeLocked)return;Sim.setManualControl($('controlMode').value==='manual');HMI.closeMenu();draw();controls();};
 run.onclick=()=>{if(finished||$('exerciseConfig').open||$('exerciseStats').open)return;Radio.init();lockMode();running=!running;run.textContent=running?'Pause':'Start';controls();};
@@ -128,7 +131,7 @@ function loadFields(s){const c=TrafficGenerator.validate(s);for(const k of field
 function configValues(){return TrafficGenerator.validate(Object.fromEntries(fields.map(k=>[k,$('cfg-'+k).value])));}
 function updatePreview(){const s=configValues();$('cfgPreview').textContent=TrafficGenerator.identity(s,$('cfg-mode').value==='manual')+' · target '+s.rate+' inbound flights/h · mean interval '+Math.round(3600/s.rate)+' s · '+s.backgroundRate+' background/h';}
 function renderStats(){const s=Sim.summary();$('exerciseName').textContent=s.exercise==='TUTORIAL'?'Tutorial · fixed scenario':s.exercise+' · '+s.settings.rate+'/h · '+s.settings.complexity;$('statsBrief').textContent=s.entries+' entries · '+s.peak+' peak in sector · '+s.lossEvents+' loss events';$('statsBody').textContent=[
- 'Exercise: '+s.exercise,'Simulator: v0.2.10.5','Generator: '+(s.settings?TrafficGenerator.version:'fixed tutorial'),'Control: '+(Sim.manualControl?'Manual':'Automatic'),'Elapsed simulated seconds: '+Math.round(s.time),'Configuration: '+(s.settings?JSON.stringify(s.settings):'fixed'),'Entries (excludes initial aircraft): '+s.entries,'Actual entry rate (per hour): '+s.entryRate.toFixed(1),'Inbound flights delayed by upstream separation check: '+s.admissionDelays,'Total admitted-flight schedule delay (seconds): '+Math.round(s.admissionDelaySeconds),'Background flights admitted: '+s.backgroundSpawned,'Background flights exited: '+s.backgroundExited,'Background flights delayed: '+s.backgroundDelays,'Initial aircraft adjusted during setup: '+s.initialAdjusted,'Initial aircraft omitted if no safe placement found: '+s.initialOmitted,'Assumed (includes initial): '+s.assumed,'Communications transfers: '+s.transferred,'Central exits: '+s.sectorExits,'Display exits: '+s.exited,'Average occupancy: '+s.average.toFixed(1),'Peak occupancy: '+s.peak,'Actual loss-of-separation episodes (pairs): '+s.lossEvents,'Total pair-seconds below both minima: '+s.lossPairSeconds.toFixed(1),'Missed identification/assumption at exit: '+s.missedIdentification,'Missed handover/release at exit: '+s.missedHandover,'ATC/pilot transmissions (incl. typed): '+s.transmissions,'Accepted clearance transmissions: '+s.clearances,'Pilot requests sent: '+s.requests,'Requests granted: '+s.granted,'Requests denied: '+s.denied,'Completed central transits: '+s.completedTransits,'Distance in sector (NM, approximate): '+s.actualDistance.toFixed(1),'Original planned distance for same completed transits (NM): '+s.plannedDistance.toFixed(1)
+ 'Exercise: '+s.exercise,'Simulator: v0.2.10.6','Generator: '+(s.settings?TrafficGenerator.version:'fixed tutorial'),'Control: '+(Sim.manualControl?'Manual':'Automatic'),'Elapsed simulated seconds: '+Math.round(s.time),'Configuration: '+(s.settings?JSON.stringify(s.settings):'fixed'),'Entries (excludes initial aircraft): '+s.entries,'Actual entry rate (per hour): '+s.entryRate.toFixed(1),'Inbound flights delayed by upstream separation check: '+s.admissionDelays,'Total admitted-flight schedule delay (seconds): '+Math.round(s.admissionDelaySeconds),'Background flights admitted: '+s.backgroundSpawned,'Background flights exited: '+s.backgroundExited,'Background flights delayed: '+s.backgroundDelays,'Initial aircraft adjusted during setup: '+s.initialAdjusted,'Initial aircraft omitted if no safe placement found: '+s.initialOmitted,'Assumed (includes initial): '+s.assumed,'Communications transfers: '+s.transferred,'Central exits: '+s.sectorExits,'Display exits: '+s.exited,'Average occupancy: '+s.average.toFixed(1),'Peak occupancy: '+s.peak,'Actual loss-of-separation episodes (pairs): '+s.lossEvents,'Total pair-seconds below both minima: '+s.lossPairSeconds.toFixed(1),'Missed identification/assumption at exit: '+s.missedIdentification,'Missed handover/release at exit: '+s.missedHandover,'ATC/pilot transmissions (incl. typed): '+s.transmissions,'Accepted clearance transmissions: '+s.clearances,'Pilot requests sent: '+s.requests,'Pilot request repetitions: '+s.requestRepeats,'Requests granted: '+s.granted,'Requests denied: '+s.denied,'Completed central transits: '+s.completedTransits,'Distance in sector (NM, approximate): '+s.actualDistance.toFixed(1),'Original planned distance for same completed transits (NM): '+s.plannedDistance.toFixed(1)
  ].join('\n');}
 $('configureExercise').onclick=()=>{if(running||active())return;loadFields(Sim.settings||TrafficGenerator.defaults);$('cfgPreset').value='custom';$('exerciseConfig').showModal();};
 $('cfgPreset').onchange=()=>{const p=TrafficGenerator.presets[$('cfgPreset').value];if(p){const current=configValues();loadFields({...current,...p});}};
