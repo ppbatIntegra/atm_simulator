@@ -1,4 +1,8 @@
 # Changelog
+## v0.2.10.6 (radio occupancy and request repetition)
+- Reserve frequency while keyboard or mouse PTT is active, even if ASR ends early; process deferred results on release. Pilot queue waits for recognition and readback.
+- Repeat unacknowledged pilot requests at 60 simulated second intervals when eligible and radio free. Acknowledgement cancels queued repeats; count repetitions separately.
+- 15 request-state and 16 mocked radio/PTT checks passed. Live browser verification pending. GEN-3 unchanged.
 ## v0.2.10.5 (protected exercise opening)
 - GEN-3 validates initially assumed trajectories for 120 simulated seconds, adjusts initial placement/levels before start, and extends inbound admission to the remaining opening period. No controller-facing prediction or in-flight automatic clearance changes.
 - Reproduced GEN2-248DBDCA (seed c724f7ee35eb39e1), UAE100/DAL104 at second 31. 633 checks passed including 75 high-density opening tests; no initial aircraft omitted in those runs. Statistics expose adjustments and omissions. Live testing pending.
