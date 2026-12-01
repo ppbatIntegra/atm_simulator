@@ -1,0 +1,31 @@
+# ATM Sandbox v0.2.10 — dynamic traffic and pilot initiative
+
+Open https://ppbatintegra.github.io/atm_simulator/latest/ or /v0210/. The previous v0.2.9.2 is preserved at /v029/?v=0292. Startup always loads the original fixed tutorial, Automatic control and no autonomous requests. No new installation or paid service.
+
+## Configure an exercise
+Pause and let the radio/recogniser become idle, then select **Configure exercise**. Apply configuration replaces the current exercise with a new paused one. Restore tutorial returns to the fixed scenario; Reset reproduces the selected exercise, with its seed and settings. The selected control mode can still be changed before starting or the first instruction. New seed changes the seed without changing the other fields. Exercise setup is deliberately not shown at startup.
+- Target inbound demand: 5–60 flights/hour, with seeded inter-arrival intervals of 80–120% of the mean. This schedules aircraft 15 NM upstream, not actual boundary entry. The first inbound spawns at time zero. Actual entries may lag or differ, depending on trajectories and duration.
+- Initially assumed aircraft: 0–15, in addition to the first inbound. Initial same-level positions are checked for adequate spacing; this is not future conflict detection.
+- Evolving traffic: 0–60% chance of pre-cleared climbing/descending profiles; the realised fraction varies, particularly when initial-position constraints require adjustments. Initial calls include current and cleared level when evolving.
+- Complexity: Low uses three parallel west-to-east routes; Moderate adds opposite, crossing and some indirect routes; High adds further converging paths. These are illustrative difficulty settings, not measured sector capacity.
+- Duration: 15/30/60 simulated minutes or continuous. At the selected duration the exercise pauses and no more autonomous calls are dispatched. Reset to replay.
+- Level/direct request chance: independently configurable 0–100% (defaults 25/30). The direct chance applies only to flights with an eligible remaining indirect route. Presets: Beginner, Familiarisation, Intermediate, Advanced, High workload; Custom is also supported.
+- Generator GEN-1, 34 configured operators, representative aircraft types, 18 routes (six original plus twelve new). Flight identifiers are unique within each run. Continuous generation has a finite identifier pool (30,600 possible identifiers), after which no new traffic spawns; exited dynamic aircraft are pruned from the live list. This is not a live airline schedule or fleet database.
+- Exercise identifier is a compact non-cryptographic hash of validated seed, settings and control mode. Retain the complete settings and generator version for replay, not just this hash. Identical settings reproduce planned traffic and request plans, not controller-dependent trajectories, actual radio timing or incidental greetings. Save Statistics exports the settings. No import or session recording yet.
+
+## Pilot requests
+Eligible identified, assumed flights inside Central may request a higher/lower level or direct to the original exit waypoint, after at least 60 simulated seconds in sector/control, with >25 NM predicted distance to exit. Directs must save >2 NM over remaining planned route; only an unchanged route is eligible. Level requests require stable level and an in-envelope target. Timing and selection are seeded; requests are revalidated when the radio queue is available. One request per type per flight, one outstanding at a time; expiry 180 simulated seconds, extended by standby/expect. No automatic flight change.
+- Grant with an ordinary clearance: CLIMB/DESCEND TO FLIGHT LEVEL [FL] or PROCEED DIRECT [FIX].
+- [callsign], STAND BY: retain the request and clearance.
+- [callsign], UNABLE: close the request, retain clearance.
+- [callsign], EXPECT HIGHER/LOWER FLIGHT LEVEL or EXPECT FLIGHT LEVEL [FL]: acknowledge matching level request without a clearance.
+- [callsign], EXPECT DIRECT [FIX]: acknowledge matching direct request without a clearance.
+- Incompatible expectation rejected. Normal clearance can resolve or supersede an outstanding request. Addressed SAY AGAIN can repeat the last stored request/response. Traffic list shows REQ FLxxx or DIRECT fix.
+- No new exit-point changes or inter-sector coordination for requests. Existing handover eligibility and optional manual assumption/release remain unchanged.
+
+## Statistics
+Pause and open Statistics; save a local text report. Counts include actual first boundary entries (excluding initial occupancy), assumptions, communications transfers, sector/display exits, actual entry rate, sampled average/peak occupancy, actual loss episodes per pair and cumulative pair-seconds, missed identification/assumption and handover/release at first exit, controller/pilot transmissions including typed instructions (excluding check/replay), accepted clearances, requests sent/granted/denied and approximate distance within Central for completed transits versus original planned distance for those same transits. Initial assumed flights use their initial position as the planned baseline. Expired and superseded requests are not classified as denials. No performance score. Statistics are sampled and not operational safety measures.
+
+## Verification
+471 generator/model/dialogue/regression checks passed, including a one-hour simulated high-demand exercise with 58 actual new entries, 64 level requests and 21 direct requests, 43 grants and 42 denials. These are scripted tests, not real user performance. 19 mocked-DOM interaction checks passed (configuration, presets, deterministic reset, tutorial restoration, manual selection, radio counting, PTT during measurement). Actual Chrome rendering, performance, microphone and pilot audio still require live testing. The initial spawning issue identified in the first test run was corrected and the tests repeated.
+Predictive conflict detection, decision support, aircraft-specific physics, full inter-sector coordination, import/export of standalone scenarios and assessment are deferred. Actual loss-of-separation alert remains the previous simplified 5 NM/1,000 ft logic.
