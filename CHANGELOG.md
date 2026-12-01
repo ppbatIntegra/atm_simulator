@@ -1,4 +1,6 @@
 # Changelog
+## v0.2.10.8 (clearer speed vectors)
+- Increase speed vector stroke from 1.3 to 2.4 pixels with rounded ends; keep label connectors at 0.8 pixels. Eight mocked SVG checks passed; live visual verification pending.
 ## v0.2.10.7 (varied flight numbers)
 - GEN-4 seeded per-airline shuffled 100–999 number pool; disjoint Central/background subsets, no duplicate identifiers. Original tutorial unchanged.
 - 48 checks passed including full identifier exhaustion (30,600) and 20 protected openings; live testing pending.
