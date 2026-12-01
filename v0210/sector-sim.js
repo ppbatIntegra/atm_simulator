@@ -21,8 +21,19 @@ window.createSectorSim=function(config){
    a.h=norm(a.h+clamp(diff,1.5*dt));if(a.profileDeferred&&distance(a,point(config.routes[a.route][0]))<=15)a.profileDeferred=false;if(!a.profileDeferred)a.fl+=clamp(a.tfl-a.fl,dt*.25);a.ias+=clamp(a.tias-a.ias,dt);a.gs=a.baseGS+(a.ias-a.baseIAS)*1.5;
    const r=a.h*Math.PI/180;a.x+=Math.sin(r)*a.gs*dt/3600;a.y-=Math.cos(r)*a.gs*dt/3600;
  }
+ const openingSeconds=120;
  const cloneMotion=a=>({...a,remaining:[...a.remaining]});
  const beyondDisplay=a=>a.x<0||a.x>W||a.y<0||a.y>H;
+ function safeOpening(d){
+ const a=makeAircraft(d),others=aircraft.filter(b=>!b.out).map(cloneMotion);
+ if(a.sector!==central.id)return false;
+ for(let t=0;t<=openingSeconds;t++){
+ if(!a.out)for(const b of others){if(!b.out&&Math.abs(a.fl-b.fl)<12&&Math.hypot(a.x-b.x,a.y-b.y)<6)return false;}
+ if(t===openingSeconds)break;
+ for(const b of [a,...others])if(!b.out){advance(b,1);if(beyondDisplay(b))b.out=true;}
+ }
+ return true;
+ }
  // Adjacent-sector admission only: do not generate an inbound flight on a
  // trajectory that already infringes the boundary area under current clearances.
  // Use a buffer over the 5 NM / 10 FL exercise minima for sampling uncertainty.
@@ -35,7 +46,7 @@ window.createSectorSim=function(config){
   for(let t=0;t<=horizon;t++){
    const insideNow=sectorAt(inbound.x,inbound.y)===central.id;
    for(const a of others){if(!a.out&&Math.abs(a.fl-inbound.fl)<12&&Math.hypot(a.x-inbound.x,a.y-inbound.y)<6)return false;}
-   if(d.background&&insideNow)return false;if(!d.background&&insideNow){if(++enteredFor>20)return true;}else enteredFor=0;
+   if(d.background&&insideNow)return false;if(!d.background&&insideNow){if(++enteredFor>20&&time+t>=openingSeconds)return true;}else enteredFor=0;
    if(t===horizon)break;
    advance(inbound,1);if(beyondDisplay(inbound))return !!d.background;
    for(const a of others)if(!a.out){advance(a,1);if(beyondDisplay(a))a.out=true;}
@@ -44,7 +55,7 @@ window.createSectorSim=function(config){
  }
  function plannedDistance(a){const r=config.routes[a.route].filter(k=>typeof k==='string').map(point);if(a.assumed)r[0]=[a.x,a.y];let d=0;for(let i=1;i<r.length;i++)d+=Math.hypot(r[i][0]-r[i-1][0],r[i][1]-r[i-1][1]);return d;}
  function due(){if(generator){let batch=0;while(nextFlight&&nextFlight.at<=time&&time>=admissionRetry&&batch++<16){if(!safeAdmission(nextFlight)){if(!nextFlight.admissionDelayed){nextFlight.admissionDelayed=true;stats.admissionDelays++;}admissionRetry=time+10;break;}stats.admissionDelaySeconds+=Math.max(0,time-nextFlight.at);spawn(nextFlight);nextFlight=generator.next();admissionRetry=time;}if(nextBackground&&nextBackground.at<=time&&time>=backgroundRetry){if(!safeAdmission(nextBackground)){if(!nextBackground.admissionDelayed){nextBackground.admissionDelayed=true;stats.backgroundDelays++;}backgroundRetry=time+10;}else{spawn(nextBackground);nextBackground=generator.nextBackground();backgroundRetry=time;}}}else for(const d of config.traffic)if(d.at<=time&&!spawned.has(d.id))spawn(d);}
- function reset(){aircraft=[];time=0;trailClock=0;events=[];spawned=new Set();admissionRetry=0;backgroundRetry=0;conflictPairs=new Set();stats={backgroundSpawned:0,backgroundExited:0,backgroundDelays:0,admissionDelays:0,admissionDelaySeconds:0,entries:0,assumed:0,transferred:0,exited:0,sectorExits:0,peak:0,occupancySeconds:0,lossEvents:0,lossPairSeconds:0,missedIdentification:0,missedHandover:0,transmissions:0,clearances:0,requests:0,granted:0,denied:0,actualDistance:0,plannedDistance:0,completedTransits:0};generator=settings?TrafficGenerator.create(original,settings):null;for(const k of Object.keys(config.routes))delete config.routes[k];Object.assign(config.routes,generator?generator.routes:original.routes);config.roster=generator?TrafficGenerator.roster:original.traffic;config.traffic=generator?generator.initial:original.traffic;nextFlight=generator?generator.next():null;nextBackground=generator?generator.nextBackground():null;if(generator)for(const d of generator.initial)spawn(d);due();stats.peak=aircraft.filter(a=>a.sector===central.id&&!a.out).length;}
+ function reset(){aircraft=[];time=0;trailClock=0;events=[];spawned=new Set();admissionRetry=0;backgroundRetry=0;conflictPairs=new Set();stats={initialAdjusted:0,initialOmitted:0,backgroundSpawned:0,backgroundExited:0,backgroundDelays:0,admissionDelays:0,admissionDelaySeconds:0,entries:0,assumed:0,transferred:0,exited:0,sectorExits:0,peak:0,occupancySeconds:0,lossEvents:0,lossPairSeconds:0,missedIdentification:0,missedHandover:0,transmissions:0,clearances:0,requests:0,granted:0,denied:0,actualDistance:0,plannedDistance:0,completedTransits:0};generator=settings?TrafficGenerator.create(original,settings):null;for(const k of Object.keys(config.routes))delete config.routes[k];Object.assign(config.routes,generator?generator.routes:original.routes);config.roster=generator?TrafficGenerator.roster:original.traffic;config.traffic=generator?generator.initial:original.traffic;nextFlight=generator?generator.next():null;nextBackground=generator?generator.nextBackground():null;if(generator)for(const d of generator.initial){let placed=false;for(const candidate of generator.openingCandidates(d)){if(!safeOpening(candidate))continue;spawn(candidate);if(candidate!==d)stats.initialAdjusted++;placed=true;break;}if(!placed)stats.initialOmitted++;}due();stats.peak=aircraft.filter(a=>a.sector===central.id&&!a.out).length;}
  function configure(s){settings=s?TrafficGenerator.validate(s):null;reset();}
  function countAssumption(a){if(a.identified&&assumed(a)&&!a.assumedCounted){a.assumedCounted=true;a.controlAt=time;stats.assumed++;}}
  function requestEligible(a){return !!(a&&!a.out&&available(a)&&a.identified&&assumed(a)&&a.sector===central.id&&a.enteredAt!==null&&a.controlAt!==null&&time-Math.max(a.enteredAt,a.controlAt)>=60);}
