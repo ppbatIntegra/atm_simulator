@@ -1,4 +1,10 @@
 # Changelog
+## v0.2.10 (dynamic traffic and pilot initiative)
+- Preserve v0.2.9.2 in /v029/; new /v0210/ opens the unchanged fixed tutorial by default.
+- Optional configuration dialog, presets, seeded streaming arrivals, initial occupancy, 34 configured operators, 18 routes, evolving profiles, duration, repeatable reset and exercise ID.
+- Queued autonomous level and direct requests; stand by, unable and matching expect responses without clearance change. Existing manual/automatic handover and HMI retained.
+- Descriptive statistics and local text export. No predictive conflict detection or full inter-sector coordination.
+- 471 generator/model/dialogue and 19 mocked-DOM checks passed. Live browser testing outstanding. Atlas and printable web cheat sheet updated.
 ## v0.2.9.2 (radio courtesies and optional manual control)
 - Add variable time-appropriate initial greetings and context-sensitive replies to optional transfer sign-offs.
 - Add pre-exercise Automatic / Manual assume-release setting. Manual mode separates spoken identification from electronic assumption, and radio handover from electronic release, via aircraft right-click menu. Both identification and assumption required before normal clearances; existing transfer eligibility retained. Pending release amber, released grey.
