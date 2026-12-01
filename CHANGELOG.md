@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.10.7 (varied flight numbers)
+- GEN-4 seeded per-airline shuffled 100–999 number pool; disjoint Central/background subsets, no duplicate identifiers. Original tutorial unchanged.
+- 48 checks passed including full identifier exhaustion (30,600) and 20 protected openings; live testing pending.
 ## v0.2.10.6 (radio occupancy and request repetition)
 - Reserve frequency while keyboard or mouse PTT is active, even if ASR ends early; process deferred results on release. Pilot queue waits for recognition and readback.
 - Repeat unacknowledged pilot requests at 60 simulated second intervals when eligible and radio free. Acknowledgement cancels queued repeats; count repetitions separately.
