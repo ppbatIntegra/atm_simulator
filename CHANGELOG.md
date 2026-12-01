@@ -1,4 +1,6 @@
 # Changelog
+## v0.2.10.4 (measurement-mode label dragging)
+- Move labels while measuring; retain current endpoints and selection. Clicks still pick endpoints. 16 mocked-DOM checks passed; live Chrome verification pending.
 ## v0.2.10.3 (callsign aliases)
 - Accept explicit Beeline and Etihad transcription variants followed by exact three-digit identifiers; retain unique addressing and frequency eligibility checks. No fuzzy number repair or ASR model change.
 - 38 parser/regression checks passed. Live microphone testing pending; actual failed transcript variants not yet supplied.
