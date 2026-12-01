@@ -134,7 +134,8 @@ window.createSectorDialogue=function(sim){
      "wizair",
      "whiz air",
      "whizz air",
-     "wizz air hungary"
+     "wizz air hungary",
+   "wizzair hungary"
    ],
    "vueling": [
      "vue ling",
