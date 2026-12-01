@@ -1,4 +1,4 @@
-# ATM Sandbox v0.2.10.7 — dynamic traffic and pilot initiative
+# ATM Sandbox v0.2.10.8 — dynamic traffic and pilot initiative
 
 Open https://ppbatintegra.github.io/atm_simulator/latest/ or /v0210/. The previous v0.2.9.2 is preserved at /v029/?v=0292. Startup always loads the original fixed tutorial, Automatic control and no autonomous requests. No new installation or paid service.
 
@@ -62,3 +62,7 @@ Aegean (AEE) also accepts explicit candidate ASR spellings including Agean, Aegi
 
 ## v0.2.10.7 — varied flight numbers
 GEN-4 assigns numbers from 100–999 using a separate seed-derived shuffle per operator. Each airline reserves 800 numbers for Central traffic and 100 for background traffic from the same shuffled pool. Both streams use the full range, do not overlap and never reuse an identifier during an exercise. The underlying route RNG is independent of number allocation, but initial placement adjustments are keyed by callsign and can change compared with GEN-3. Same seed/settings/version reproduces the new exercise; tutorial unchanged. 48 checks passed, including exhaustion of all 30,600 identifiers without duplicates, independent background settings, repeatability, and 20 protected two-minute high-density openings. Live browser verification pending.
+
+
+## v0.2.10.8 — clearer speed vectors
+Aircraft speed vectors use a 2.4-pixel stroke with rounded ends instead of 1.3 pixels. Label connectors remain 0.8 pixels. Vector geometry, aircraft colours, zoom behavior and time settings are unchanged. Eight mocked SVG rendering checks passed; live visual verification pending.
