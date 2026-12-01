@@ -1,4 +1,4 @@
-# ATM Sandbox v0.2.10.3 — dynamic traffic and pilot initiative
+# ATM Sandbox v0.2.10.4 — dynamic traffic and pilot initiative
 
 Open https://ppbatintegra.github.io/atm_simulator/latest/ or /v0210/. The previous v0.2.9.2 is preserved at /v029/?v=0292. Startup always loads the original fixed tutorial, Automatic control and no autonomous requests. No new installation or paid service.
 
@@ -43,3 +43,7 @@ The internal admission check extends over the longer inbound approach and full b
 
 ## v0.2.10.3 — callsign recognition aliases
 Add explicit candidate transcript variants for Beeline (BEL), including Bee line, Bee-line, Be line and B line, and Etihad (ETD), including Eti had, Ethi had, Itihad and Etty had. Normalisation occurs after number conversion and requires a complete three-digit identifier. Existing unique active callsign and radio eligibility checks remain. No fuzzy flight number matching or ASR model change. 38 parser/regression checks passed, including same-number flights of both operators, wrong numbers, multiple callsigns, off-frequency silence, clarification and transfers. Actual recognition improvement requires live microphone testing; exact failed transcripts were not supplied.
+
+
+## v0.2.10.4 — measurement and label dragging
+Drag aircraft labels while Measure is active, before, between or after picking endpoints. A click still selects an endpoint; dragging neither replaces nor adds an endpoint and preserves the selected aircraft in measurement mode. Background pan remains disabled in measurement mode. 16 mocked-DOM interaction checks passed; live Chrome verification pending.
