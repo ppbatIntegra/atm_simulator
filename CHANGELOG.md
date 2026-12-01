@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.10.9 (complete callsign reference and recognition flexibility)
+- Printable cheat sheet and radio guide contain all 34 configured airline/ICAO/telephony pairs. Add explicit variants for all operators and exact aviation-spelled ICAO code fallback; Chrome ATC vocabulary includes eligible code hints.
+- 427 parser/regression checks passed. GEN-4 unchanged; no fuzzy flight number repair, no ASR model change. Live recognition and print layout unverified.
 ## v0.2.10.8 (clearer speed vectors)
 - Increase speed vector stroke from 1.3 to 2.4 pixels with rounded ends; keep label connectors at 0.8 pixels. Eight mocked SVG checks passed; live visual verification pending.
 ## v0.2.10.7 (varied flight numbers)
