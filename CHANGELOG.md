@@ -1,4 +1,8 @@
 # Changelog
+## v0.2.9.1 (HMI refinements)
+- Restore radar focus on measurement interactions; add shared radar-local PTT control usable while measuring or expanded. Keep measurements active during radio transmissions.
+- Restore IAS in labels and selected-aircraft details; retain GS for vector calculations.
+- 21 mocked-DOM and logic checks passed; live browser testing pending.
 ## v0.2.9 (enhanced radar HMI)
 - Isolated /v029/ preserves v0.2.8.6 scenario, sector logic and voice dialogue.
 - Cursor-centred zoom/pan, constant-size symbols and draggable labels, selection, planned/cleared route overlays, configurable vectors/history, live range and bearing, independent layers, expanded radar, fixed desktop radar and scrollable side panels.
