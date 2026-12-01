@@ -67,7 +67,7 @@ window.RadarHMI=(()=>{
     for(const a of active().sort((a,b)=>Number(a.id===selected)-Number(b.id===selected))){
      const [x,y]=P([a.x,a.y]),c=bad.has(a.id)?'#ff986c':colour({...a,manualPending:sim.manualControl&&!sim.assumed(a)}),r=a.h*Math.PI/180;
      if(p.history)for(const q of a.trail.slice(-p.history)){const [tx,ty]=P(q);el('circle',{cx:tx,cy:ty,r:1.6,fill:c,opacity:.48,'pointer-events':'none'});}
-     if(p.vector){const d=a.gs*p.vector/60;line([x,y],P([a.x+Math.sin(r)*d,a.y-Math.cos(r)*d]),c,{'stroke-width':1.3,'pointer-events':'none'});}
+     if(p.vector){const d=a.gs*p.vector/60;line([x,y],P([a.x+Math.sin(r)*d,a.y-Math.cos(r)*d]),c,{'stroke-width':2.4,'stroke-linecap':'round','pointer-events':'none'});}
      if(a.id===selected)el('circle',{cx:x,cy:y,r:10,stroke:'#e8f4ff',fill:'none','stroke-width':1.3,'pointer-events':'none'});
      el('path',{d:'M'+x+' '+(y-4)+'l4 4 -4 4 -4 -4z',fill:c,'pointer-events':'none'});
      el('circle',{cx:x,cy:y,r:10,fill:'transparent','data-aircraft':a.id,'data-part':'symbol',cursor:'pointer'});
