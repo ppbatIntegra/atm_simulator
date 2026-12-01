@@ -1,6 +1,6 @@
 'use strict';
 window.createSectorSim=function(config){
- const original=JSON.parse(JSON.stringify(config));let settings=null,generator=null,nextFlight=null,stats=null,conflictPairs=new Set();
+ const original=JSON.parse(JSON.stringify(config));let settings=null,generator=null,nextFlight=null,admissionRetry=0,stats=null,conflictPairs=new Set();
  const fixes=config.fixes,central=config.sectors.find(s=>s.id===config.central),neighbors=config.sectors.filter(s=>s!==central),[W,H]=config.bounds;
  const norm=h=>(h%360+360)%360,clamp=(v,d)=>Math.sign(v)*Math.min(Math.abs(v),d);
  const bearing=(a,p)=>norm(Math.atan2(p[0]-a.x,a.y-p[1])*180/Math.PI);
@@ -11,10 +11,39 @@ window.createSectorSim=function(config){
  function segments(a){let p=[a.x,a.y],out=[];if(a.nav==='route'){for(const k of a.remaining){const q=point(k);out.push([p,q]);p=q;}}else if(a.nav==='direct'&&a.fix){const q=fixes[a.fix];out.push([p,q]);p=q;const i=a.remaining.indexOf(a.fix);if(i>=0)for(const k of a.remaining.slice(i+1)){const q2=point(k);out.push([p,q2]);p=q2;}else{const h=bearing(a,q)*Math.PI/180;out.push([p,[p[0]+300*Math.sin(h),p[1]-300*Math.cos(h)]]);}}else{const h=a.th*Math.PI/180;out.push([p,[p[0]+300*Math.sin(h),p[1]-300*Math.cos(h)]]);}return out;}
  function nextExit(a){let was=sectorAt(a.x,a.y)===central.id,travel=0;for(const [p,q] of segments(a)){const len=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(len));for(let i=1;i<=n;i++){const t=i/n,s=sectorAt(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);if(was&&s!==central.id)return {sector:s,distance:travel+len*t};if(s===central.id)was=true;}travel+=len;}return null;}
  let aircraft=[],time=0,trailClock=0,events=[],spawned=new Set(),manualControl=false;
- function spawn(d){const [x,y]=d.position,remaining=[...config.routes[d.route]];if(d.assumed)remaining.shift();const a={...d,x,y,remaining,nav:'route',fix:null,dir:null,trail:[],out:false,th:0,h:0,tfl:d.targetFL??d.fl,tias:d.ias,baseIAS:d.ias,baseGS:d.gs,lastRead:'',sector:sectorAt(x,y),frequency:d.assumed?central.frequency:null,radio:d.assumed?'contacted':'announced',identified:!!d.assumed,owner:d.assumed?central.id:sectorAt(x,y),entered:d.assumed||sectorAt(x,y)===central.id,transferTo:null,released:false,warning:null,enteredAt:d.assumed?0:null,controlAt:d.assumed?0:null,assumedCounted:!!d.assumed,requestDone:{},request:null,distanceIn:0,plannedIn:0,transitDone:false};a.h=a.th=bearing(a,point(remaining[0]));a.plannedIn=plannedDistance(a);aircraft.push(a);spawned.add(d.id);if(d.assumed)stats.assumed++;}
+ function makeAircraft(d){const [x,y]=d.position,remaining=[...config.routes[d.route]];if(d.assumed)remaining.shift();const a={...d,x,y,remaining,nav:'route',fix:null,dir:null,trail:[],out:false,th:0,h:0,tfl:d.targetFL??d.fl,tias:d.ias,baseIAS:d.ias,baseGS:d.gs,lastRead:'',sector:sectorAt(x,y),frequency:d.assumed?central.frequency:null,radio:d.assumed?'contacted':'announced',identified:!!d.assumed,owner:d.assumed?central.id:sectorAt(x,y),entered:d.assumed||sectorAt(x,y)===central.id,transferTo:null,released:false,warning:null,enteredAt:d.assumed?0:null,controlAt:d.assumed?0:null,assumedCounted:!!d.assumed,requestDone:{},request:null,distanceIn:0,plannedIn:0,transitDone:false};a.h=a.th=bearing(a,point(remaining[0]));return a;}
+ function spawn(d){const a=makeAircraft(d);a.plannedIn=plannedDistance(a);aircraft.push(a);spawned.add(d.id);if(d.assumed)stats.assumed++;}
+ // The same kinematics drive the real exercise and the hidden upstream admission check.
+ function advance(a,dt){
+   if(a.nav==='route'&&a.remaining.length){let q=point(a.remaining[0]);if(distance(a,q)<=Math.max(.5,a.gs*dt/3600)){a.remaining.shift();q=a.remaining.length?point(a.remaining[0]):null;}if(q)a.th=bearing(a,q);}
+   if(a.nav==='direct'&&a.fix){const q=fixes[a.fix];if(distance(a,q)<=Math.max(.5,a.gs*dt/3600)){const i=a.remaining.indexOf(a.fix);a.fix=null;if(i>=0){a.remaining=a.remaining.slice(i+1);a.nav=a.remaining.length?'route':'heading';}else a.nav='heading';}else a.th=bearing(a,q);}
+   let diff=(a.th-a.h+540)%360-180;if(a.dir==='right')diff=norm(a.th-a.h);if(a.dir==='left')diff=-norm(a.h-a.th);if(Math.abs(diff)<1e-6)a.dir=null;
+   a.h=norm(a.h+clamp(diff,1.5*dt));a.fl+=clamp(a.tfl-a.fl,dt*.25);a.ias+=clamp(a.tias-a.ias,dt);a.gs=a.baseGS+(a.ias-a.baseIAS)*1.5;
+   const r=a.h*Math.PI/180;a.x+=Math.sin(r)*a.gs*dt/3600;a.y-=Math.cos(r)*a.gs*dt/3600;
+ }
+ const cloneMotion=a=>({...a,remaining:[...a.remaining]});
+ const beyondDisplay=a=>a.x<0||a.x>W||a.y<0||a.y>H;
+ // Adjacent-sector admission only: do not generate an inbound flight on a
+ // trajectory that already infringes the boundary area under current clearances.
+ // Use a buffer over the 5 NM / 10 FL exercise minima for sampling uncertainty.
+ function safeAdmission(d){
+  const inbound=makeAircraft(d),others=aircraft.filter(a=>!a.out).map(cloneMotion);
+  // A 15 NM upstream leg normally takes about 125–132 seconds. Continue
+  // 20 seconds after entry to avoid handing over an immediate boundary conflict.
+  let enteredFor=0;
+  for(let t=0;t<=240;t++){
+   const insideNow=sectorAt(inbound.x,inbound.y)===central.id;
+   for(const a of others){if(!a.out&&Math.abs(a.fl-inbound.fl)<12&&Math.hypot(a.x-inbound.x,a.y-inbound.y)<6)return false;}
+   if(insideNow){if(++enteredFor>20)return true;}else enteredFor=0;
+   if(t===240)break;
+   advance(inbound,1);if(beyondDisplay(inbound))return false;
+   for(const a of others)if(!a.out){advance(a,1);if(beyondDisplay(a))a.out=true;}
+  }
+  return false; // no timely, separated entry predicted
+ }
  function plannedDistance(a){const r=config.routes[a.route].filter(k=>typeof k==='string').map(point);if(a.assumed)r[0]=[a.x,a.y];let d=0;for(let i=1;i<r.length;i++)d+=Math.hypot(r[i][0]-r[i-1][0],r[i][1]-r[i-1][1]);return d;}
- function due(){if(generator){while(nextFlight&&nextFlight.at<=time){spawn(nextFlight);nextFlight=generator.next();}}else for(const d of config.traffic)if(d.at<=time&&!spawned.has(d.id))spawn(d);}
- function reset(){aircraft=[];time=0;trailClock=0;events=[];spawned=new Set();conflictPairs=new Set();stats={entries:0,assumed:0,transferred:0,exited:0,sectorExits:0,peak:0,occupancySeconds:0,lossEvents:0,lossPairSeconds:0,missedIdentification:0,missedHandover:0,transmissions:0,clearances:0,requests:0,granted:0,denied:0,actualDistance:0,plannedDistance:0,completedTransits:0};generator=settings?TrafficGenerator.create(original,settings):null;for(const k of Object.keys(config.routes))delete config.routes[k];Object.assign(config.routes,generator?generator.routes:original.routes);config.roster=generator?TrafficGenerator.roster:original.traffic;config.traffic=generator?generator.initial:original.traffic;nextFlight=generator?generator.next():null;if(generator)for(const d of generator.initial)spawn(d);due();stats.peak=aircraft.filter(a=>a.sector===central.id&&!a.out).length;}
+ function due(){if(generator){if(nextFlight&&nextFlight.at<=time&&time>=admissionRetry){if(!safeAdmission(nextFlight)){if(!nextFlight.admissionDelayed){nextFlight.admissionDelayed=true;stats.admissionDelays++;}admissionRetry=time+10;return;}stats.admissionDelaySeconds+=Math.max(0,time-nextFlight.at);spawn(nextFlight);nextFlight=generator.next();admissionRetry=time;}}else for(const d of config.traffic)if(d.at<=time&&!spawned.has(d.id))spawn(d);}
+ function reset(){aircraft=[];time=0;trailClock=0;events=[];spawned=new Set();admissionRetry=0;conflictPairs=new Set();stats={admissionDelays:0,admissionDelaySeconds:0,entries:0,assumed:0,transferred:0,exited:0,sectorExits:0,peak:0,occupancySeconds:0,lossEvents:0,lossPairSeconds:0,missedIdentification:0,missedHandover:0,transmissions:0,clearances:0,requests:0,granted:0,denied:0,actualDistance:0,plannedDistance:0,completedTransits:0};generator=settings?TrafficGenerator.create(original,settings):null;for(const k of Object.keys(config.routes))delete config.routes[k];Object.assign(config.routes,generator?generator.routes:original.routes);config.roster=generator?TrafficGenerator.roster:original.traffic;config.traffic=generator?generator.initial:original.traffic;nextFlight=generator?generator.next():null;if(generator)for(const d of generator.initial)spawn(d);due();stats.peak=aircraft.filter(a=>a.sector===central.id&&!a.out).length;}
  function configure(s){settings=s?TrafficGenerator.validate(s):null;reset();}
  function countAssumption(a){if(a.identified&&assumed(a)&&!a.assumedCounted){a.assumedCounted=true;a.controlAt=time;stats.assumed++;}}
  function requestEligible(a){return !!(a&&!a.out&&available(a)&&a.identified&&assumed(a)&&a.sector===central.id&&a.enteredAt!==null&&a.controlAt!==null&&time-Math.max(a.enteredAt,a.controlAt)>=60);}
@@ -29,11 +58,8 @@ window.createSectorSim=function(config){
  function step(dt){time+=dt;trailClock+=dt;const mark=trailClock>=12;if(mark)trailClock%=12;due();
   for(const a of aircraft){if(a.out)continue;
    const oldSector=a.sector,oldX=a.x,oldY=a.y;
-   if(a.nav==='route'&&a.remaining.length){let q=point(a.remaining[0]);if(distance(a,q)<=Math.max(.5,a.gs*dt/3600)){a.remaining.shift();q=a.remaining.length?point(a.remaining[0]):null;}if(q)a.th=bearing(a,q);}
-   if(a.nav==='direct'&&a.fix){const q=fixes[a.fix];if(distance(a,q)<=Math.max(.5,a.gs*dt/3600)){const i=a.remaining.indexOf(a.fix);a.fix=null;if(i>=0){a.remaining=a.remaining.slice(i+1);a.nav=a.remaining.length?'route':'heading';}else a.nav='heading';}else a.th=bearing(a,q);}
-   let diff=(a.th-a.h+540)%360-180;if(a.dir==='right')diff=norm(a.th-a.h);if(a.dir==='left')diff=-norm(a.h-a.th);if(Math.abs(diff)<1e-6)a.dir=null;
-   a.h=norm(a.h+clamp(diff,1.5*dt));a.fl+=clamp(a.tfl-a.fl,dt*.25);a.ias+=clamp(a.tias-a.ias,dt);a.gs=a.baseGS+(a.ias-a.baseIAS)*1.5;
-   if(mark){a.trail.push([a.x,a.y]);if(a.trail.length>8)a.trail.shift();}const r=a.h*Math.PI/180;a.x+=Math.sin(r)*a.gs*dt/3600;a.y-=Math.cos(r)*a.gs*dt/3600;
+   if(mark){a.trail.push([a.x,a.y]);if(a.trail.length>8)a.trail.shift();}
+   advance(a,dt);
    a.sector=sectorAt(a.x,a.y);if(a.sector===central.id&&!a.entered){a.entered=true;a.enteredAt=time;stats.entries++;}if(oldSector===central.id)a.distanceIn+=Math.hypot(a.x-oldX,a.y-oldY);if(oldSector===central.id&&a.sector!==central.id&&!a.transitDone){a.transitDone=true;stats.sectorExits++;if(!a.identified||!a.assumedCounted)stats.missedIdentification++;if(a.radio!=='transferred'||!a.released||a.transferTo!==a.sector)stats.missedHandover++;stats.actualDistance+=a.distanceIn;stats.plannedDistance+=a.plannedIn;stats.completedTransits++;a.request=null;}
    if(a.x<0||a.x>W||a.y<0||a.y>H){a.out=true;stats.exited++;a.radio='exited';a.frequency=null;if(a.owner===central.id)a.warning='Exited without completed control transfer';continue;}
    if(a.radio==='announced'&&(a.sector===central.id||distance(a,point(a.remaining[0]||[a.x,a.y]))<=12)){a.radio='queued';events.push({type:'contact',aircraft:a});}
@@ -59,5 +85,5 @@ window.createSectorSim=function(config){
   countAssumption(a);resolveRequest(a,r.ops);if(r.read)a.lastRead=r.read;return true;
  }
  function conflicts(){const list=aircraft.filter(a=>!a.out),pairs=[];for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];if((a.owner===central.id||b.owner===central.id||a.sector===central.id||b.sector===central.id)&&Math.hypot(a.x-b.x,a.y-b.y)<5&&Math.abs(a.fl-b.fl)<10)pairs.push([a.id,b.id]);}return pairs;}
- reset();return {config,central,neighbors,fixes,configure,summary,recordRadio,sendRequest,respondRequest,get settings(){return settings},get limit(){return generator?.limit??Infinity},sectorAt,nextExit,available,canCall,contact,assumed,canAssume,assume,canRelease,release,setManualControl(value){manualControl=!!value;},get manualControl(){return manualControl},transferCheck,beginTransfer,finishTransfer,apply,conflicts,reset,step,drainEvents(){const r=events;events=[];return r;},get aircraft(){return aircraft},get time(){return time},get scheduled(){return generator?(nextFlight?'dynamic':'complete'):config.traffic.length-spawned.size}};
+ reset();return {config,central,neighbors,fixes,configure,summary,safeAdmission,recordRadio,sendRequest,respondRequest,get settings(){return settings},get limit(){return generator?.limit??Infinity},sectorAt,nextExit,available,canCall,contact,assumed,canAssume,assume,canRelease,release,setManualControl(value){manualControl=!!value;},get manualControl(){return manualControl},transferCheck,beginTransfer,finishTransfer,apply,conflicts,reset,step,drainEvents(){const r=events;events=[];return r;},get aircraft(){return aircraft},get time(){return time},get scheduled(){return generator?(nextFlight?'dynamic':'complete'):config.traffic.length-spawned.size}};
 };
