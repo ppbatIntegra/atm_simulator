@@ -1,7 +1,9 @@
 'use strict';
-(async()=>{const response=await fetch('./scenario.json?v=029');if(!response.ok)throw Error('Scenario load: '+response.status);window.Sim=createSectorSim(await response.json());window.PilotDialogue=createSectorDialogue(Sim);const $=id=>document.getElementById(id), radar=$('radar'), status=$('status'),ptt=$('ptt'),radarPtt=$('radarPtt'),run=$('run');let running=false,last=performance.now(),pending=null,generation=0,lastRead=null,localReadyLang=null,localQuality=null,preparing=false,keyHeld=null,radioQueue=[],nextRadio=0,lastDraw=0;$('radioTitle').textContent=Sim.central.name+' · '+Sim.central.frequency;$('scopeInfo').textContent='N ↑ · '+Sim.config.bounds.join(' × ')+' NM · FL'+Sim.config.floor+'–'+Sim.config.ceiling;
-const HMI=RadarHMI.create(Sim,radar,{scope:$('radarScope'),onSelect:id=>{for(const row of $('traffic').children)row.classList.toggle('selected-aircraft',row.dataset.id===id);}});
-const state=a=>a.out?'EXITED':a.radio==='transferred'?'TRANSFERRED':a.radio==='transferring'?'TRANSFER PENDING':a.identified?'ASSUMED':a.radio==='contacted'?'IDENTIFY':a.radio==='missed'?'MISSED CONTACT':'INBOUND';
+(async()=>{const response=await fetch('./scenario.json?v=029');if(!response.ok)throw Error('Scenario load: '+response.status);window.Sim=createSectorSim(await response.json());window.PilotDialogue=createSectorDialogue(Sim);const $=id=>document.getElementById(id), radar=$('radar'), status=$('status'),ptt=$('ptt'),radarPtt=$('radarPtt'),run=$('run');let running=false,modeLocked=false,last=performance.now(),pending=null,generation=0,lastRead=null,localReadyLang=null,localQuality=null,preparing=false,keyHeld=null,radioQueue=[],nextRadio=0,lastDraw=0;$('radioTitle').textContent=Sim.central.name+' · '+Sim.central.frequency;$('scopeInfo').textContent='N ↑ · '+Sim.config.bounds.join(' × ')+' NM · FL'+Sim.config.floor+'–'+Sim.config.ceiling;
+const HMI=RadarHMI.create(Sim,radar,{scope:$('radarScope'),onControl:electronicAction,onSelect:id=>{for(const row of $('traffic').children)row.classList.toggle('selected-aircraft',row.dataset.id===id);}});
+const state=a=>a.out?'EXITED':a.radio==='transferred'?(a.released?'TRANSFERRED':'RELEASE REQUIRED'):a.radio==='transferring'?'TRANSFER PENDING':a.identified&&Sim.assumed(a)?'ASSUMED':a.radio==='contacted'?(Sim.manualControl&&!Sim.assumed(a)?'ASSUME'+(a.identified?'':' / ID?'):'IDENTIFY'):a.radio==='missed'?'MISSED CONTACT':'INBOUND';
+function lockMode(){modeLocked=true;$('controlMode').disabled=true;}
+function electronicAction(action,a){const ok=action==='assume'?Sim.assume(a):action==='release'?Sim.release(a):false;if(ok){lockMode();log('SYSTEM',a.id+(action==='assume'?' electronically assumed'+(a.identified?'':'; verbal identification still required'):' electronically released; ownership passes at matching sector exit'));}else log('SYSTEM',a.id+' electronic action unavailable in current state.','error');draw();controls();}
 const rows=new Map();
 function draw(){
  HMI.draw();
@@ -9,13 +11,13 @@ function draw(){
  $('alert').textContent=[conflicts.length?'LOSS OF SEPARATION: '+conflicts.map(p=>p.join('/')).join(', '):'',...warnings].filter(Boolean).join(' · ');
  const traffic=$('traffic'),inbound=[],outbound=[],visible=new Set();let assumed=0,waiting=0,transferred=0,exited=0;
  for(const a of Sim.aircraft){if(a.out){exited++;continue;}visible.add(a.id);const e=Sim.nextExit(a),target=a.sector!==Sim.central.id&&a.entered?a.sector:e?.sector||'—',dist=a.sector!==Sim.central.id&&a.entered?0:e?.distance;
-  const c=bad.has(a.id)?'#ff986c':RadarHMI.colour(a);
+  const c=bad.has(a.id)?'#ff986c':RadarHMI.colour({...a,manualPending:Sim.manualControl&&!Sim.assumed(a)});
   let row=rows.get(a.id);
   if(!row){const d=document.createElement('div');d.className='traffic-row';d.dataset.id=a.id;d.tabIndex=0;d.setAttribute('role','button');const label=document.createElement('strong'),info=document.createElement('span');d.append(label,info);d.onclick=()=>HMI.pick(a.id);d.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();HMI.pick(a.id);}};traffic.append(d);row={d,label,info};rows.set(a.id,row);}
   row.d.classList.toggle('selected-aircraft',HMI.selected===a.id);row.label.style.color=c;row.label.textContent=a.id+' '+state(a)+' ';row.info.textContent='FL'+Math.round(a.fl)+' → '+a.tfl+' · IAS '+Math.round(a.ias)+' · GS '+Math.round(a.gs)+' · '+(a.sector||'—')+' · CTL '+(a.owner||'—')+' · '+(a.frequency||'upstream')+(a.warning?' · '+a.warning:'');
-  if(a.radio==='transferred'||a.radio==='transferring')transferred++;else if(a.identified)assumed++;else waiting++;
-  if(!a.identified&&a.radio!=='transferred')inbound.push(a.id+' ('+state(a)+')');
-  if(a.identified&&a.radio==='contacted'&&dist!=null&&dist<=18&&a.entered)outbound.push(a.id+' → '+target+' '+Math.round(dist)+' NM');
+  if(a.radio==='transferred'||a.radio==='transferring')transferred++;else if(a.identified&&Sim.assumed(a))assumed++;else waiting++;
+  if((!a.identified||!Sim.assumed(a))&&a.radio!=='transferred')inbound.push(a.id+' ('+state(a)+')');
+  if(a.identified&&Sim.assumed(a)&&a.radio==='contacted'&&dist!=null&&dist<=18&&a.entered)outbound.push(a.id+' → '+target+' '+Math.round(dist)+' NM');
  }
  for(const [id,row] of rows)if(!visible.has(id)){row.d.remove();rows.delete(id);}
  $('clock').textContent=new Date(Math.floor(Sim.time)*1000).toISOString().slice(11,19);
@@ -29,7 +31,7 @@ function controls(){
  const local=whisper(),p=LocalASR.phase,busy=active(),recording=local?p==='recording':Radio.listening;
  for(const id of ['recognitionLang','recognitionMode','backend','pttKey','prepareLocal'])$(id).disabled=busy;
  $('recognitionLang').disabled=busy||local;$('backend').disabled=busy||!local;
- run.disabled=!running&&(preparing||p==='preparing');
+ run.disabled=!running&&(preparing||p==='preparing');$('controlMode').disabled=modeLocked||busy;
  $('releaseModel').disabled=Radio.busy||(!local&&!preparing&&!Radio.listening);
  $('radioCheck').disabled=busy;$('replay').disabled=!lastRead||busy;
  ptt.disabled=Radio.busy||preparing||(local?(p!=='idle'&&p!=='recording')||!LocalASR.ready:!Radio.supported);
@@ -43,19 +45,19 @@ function playReadback(text,aircraft,after=()=>{}){status.textContent='Pilot tran
 function pumpRadio(now){
  if(!running||active()||keyHeld||now<nextRadio)return;
  while(radioQueue.length){const a=radioQueue.shift().aircraft;if(!Sim.contact(a))continue;
-  const text=Sim.central.name+', '+PilotDialogue.call(a)+', flight level '+Phraseology.level(Math.round(a.fl));
+  const text=PilotDialogue.initialReport(a);
   log(a.id,text,'pilot');lastRead={text,aircraft:a};playReadback(text,a);return;
  }
 }
 function command(t){
- if(!t.trim())return;log('ATC',t);
+ if(!t.trim())return;lockMode();log('ATC',t);
  const r=PilotDialogue.process(t,Sim.aircraft,Sim.fixes);
- if(r.kind==='initial-call'&&r.ok){if(Sim.contact(r.aircraft,true)){radioQueue=radioQueue.filter(e=>e.aircraft!==r.aircraft);log(r.aircraft.id,r.read,'pilot');lastRead={text:r.read,aircraft:r.aircraft};playReadback(r.read,r.aircraft);log('SYSTEM',r.aircraft.id+' contacted; awaiting identification.');}else log('SYSTEM','Inbound aircraft no longer available for initial contact.','error');}
- else if(r.kind==='transfer'&&r.ok){if(Sim.beginTransfer(r.aircraft,r.target)){log(r.aircraft.id,r.read,'pilot');lastRead={text:r.read,aircraft:r.aircraft};playReadback(r.read,r.aircraft,error=>{const done=Sim.finishTransfer(r.aircraft,!error);log('SYSTEM',done?r.aircraft.id+' switched to '+r.aircraft.frequency+'; control transfers at sector exit.':'Frequency transfer not completed; repeat instruction.',done?'':'error');});}else log('SYSTEM','Transfer conditions changed; repeat instruction.','error');}
+ if(r.kind==='initial-call'&&r.ok){if(Sim.contact(r.aircraft,true)){r.read=PilotDialogue.initialReport(r.aircraft);radioQueue=radioQueue.filter(e=>e.aircraft!==r.aircraft);log(r.aircraft.id,r.read,'pilot');lastRead={text:r.read,aircraft:r.aircraft};playReadback(r.read,r.aircraft);log('SYSTEM',r.aircraft.id+' contacted; awaiting identification.');}else log('SYSTEM','Inbound aircraft no longer available for initial contact.','error');}
+ else if(r.kind==='transfer'&&r.ok){if(Sim.beginTransfer(r.aircraft,r.target)){r.read=PilotDialogue.transferReadback(r);log(r.aircraft.id,r.read,'pilot');lastRead={text:r.read,aircraft:r.aircraft};playReadback(r.read,r.aircraft,error=>{const done=Sim.finishTransfer(r.aircraft,!error);log('SYSTEM',done?r.aircraft.id+' switched to '+r.aircraft.frequency+(Sim.manualControl?'; right-click label and Release to complete electronic handover.':'; control transfers at sector exit.'):'Frequency transfer not completed; repeat instruction.',done?'':'error');});}else log('SYSTEM','Transfer conditions changed; repeat instruction.','error');}
  else {if(r.ok&&r.kind!=='repeat')Sim.apply(r);else if(!r.ok)log('SYSTEM',r.error,'error');
-  if(r.kind==='identified'||r.kind==='identified-clearance')log('SYSTEM',r.aircraft.id+' identified; control assumed under simulated coordination.');
+  if(r.kind==='identified'||r.kind==='identified-clearance')log('SYSTEM',r.aircraft.id+' identified; '+(Sim.assumed(r.aircraft)?'control assumed.':'right-click label and Assume to take control.'));
   if(r.read){log(r.aircraft.id,r.read,'pilot');lastRead={text:r.read,aircraft:r.aircraft};playReadback(r.read,r.aircraft);}
-  else status.textContent=r.ok?'Aircraft identified — frequency clear':'No readback — no unique active callsign on frequency';
+  else status.textContent=r.ok?(r.aircraft&&Sim.manualControl&&!Sim.assumed(r.aircraft)?'Identified — electronic assumption required':'Aircraft identified — frequency clear'):'No readback — no unique active callsign on frequency';
  }
  nextRadio=performance.now()+800;controls();draw();
 }
@@ -116,8 +118,9 @@ window.addEventListener('keyup',e=>{
 },true);
 window.addEventListener('blur',()=>{if(keyHeld){keyHeld=null;stopTransmission();}});
 $('command').onsubmit=e=>{e.preventDefault();if(active())return;Radio.init();const t=$('clearance').value;$('clearance').value='';command(t);};
-run.onclick=()=>{Radio.init();running=!running;run.textContent=running?'Pause':'Start';};
-$('reset').onclick=()=>{resetRecognition();lastRead=null;PilotDialogue.clear();$('heard').textContent='';$('latency').textContent='';running=false;radioQueue=[];nextRadio=0;Sim.reset();HMI.resetExercise();run.textContent='Start';$('log').replaceChildren();status.textContent='Exercise reset; preparing recognition…';controls();draw();prepareEngine();};
+$('controlMode').onchange=()=>{if(modeLocked)return;Sim.setManualControl($('controlMode').value==='manual');HMI.closeMenu();draw();controls();};
+run.onclick=()=>{Radio.init();lockMode();running=!running;run.textContent=running?'Pause':'Start';};
+$('reset').onclick=()=>{resetRecognition();lastRead=null;PilotDialogue.clear();$('heard').textContent='';$('latency').textContent='';running=false;modeLocked=false;radioQueue=[];nextRadio=0;Sim.setManualControl($('controlMode').value==='manual');Sim.reset();HMI.resetExercise();run.textContent='Start';$('log').replaceChildren();status.textContent='Exercise reset; preparing recognition…';controls();draw();prepareEngine();};
 $('audio').onchange=e=>Radio.setMode(e.target.value);$('clearLog').onclick=()=>$('log').replaceChildren();
 window.addEventListener('pagehide',()=>{generation++;LocalASR.release();Radio.cancel();});
 function tick(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(running){Sim.step(dt*Number($('rate').value));radioQueue.push(...Sim.drainEvents());if(now-lastDraw>=200){draw();lastDraw=now;}pumpRadio(now);}requestAnimationFrame(tick);}draw();controls();requestAnimationFrame(tick);prepareEngine();
