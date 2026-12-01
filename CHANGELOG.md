@@ -1,4 +1,7 @@
 # Changelog
+## v0.2.10.3 (callsign aliases)
+- Accept explicit Beeline and Etihad transcription variants followed by exact three-digit identifiers; retain unique addressing and frequency eligibility checks. No fuzzy number repair or ASR model change.
+- 38 parser/regression checks passed. Live microphone testing pending; actual failed transcript variants not yet supplied.
 ## v0.2.10.2 (wider traffic picture)
 - GEN-2: dynamic inbounds appear near display edge, with warm-start pipeline, entry/exit labels and a 12 NM contact gate. Evolving profiles begin 15 NM upstream.
 - Optional 0–40 adjacent-sector flights/hour, default off. Separate seeded stream, eight exterior transit lanes, subdued EXT labels, no Central radio/control or workload counts; separate statistics.
