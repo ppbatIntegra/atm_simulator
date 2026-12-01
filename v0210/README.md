@@ -1,4 +1,4 @@
-# ATM Sandbox v0.2.10.4 — dynamic traffic and pilot initiative
+# ATM Sandbox v0.2.10.5 — dynamic traffic and pilot initiative
 
 Open https://ppbatintegra.github.io/atm_simulator/latest/ or /v0210/. The previous v0.2.9.2 is preserved at /v029/?v=0292. Startup always loads the original fixed tutorial, Automatic control and no autonomous requests. No new installation or paid service.
 
@@ -10,7 +10,7 @@ Pause and let the radio/recogniser become idle, then select **Configure exercise
 - Complexity: Low uses three parallel west-to-east routes; Moderate adds opposite, crossing and some indirect routes; High adds further converging paths. These are illustrative difficulty settings, not measured sector capacity.
 - Duration: 15/30/60 simulated minutes or continuous. At the selected duration the exercise pauses and no more autonomous calls are dispatched. Reset to replay.
 - Level/direct request chance: independently configurable 0–100% (defaults 25/30). The direct chance applies only to flights with an eligible remaining indirect route. Presets: Beginner, Familiarisation, Intermediate, Advanced, High workload; Custom is also supported.
-- Generator GEN-2, 34 configured operators, representative aircraft types, 18 routes (six original plus twelve new). Flight identifiers are unique within each run. Continuous generation has a finite identifier pool (27,200 Central identifiers and 3,400 separately reserved background identifiers), after which no new traffic spawns; exited dynamic aircraft are pruned from the live list. This is not a live airline schedule or fleet database.
+- Generator GEN-3, 34 configured operators, representative aircraft types, 18 routes (six original plus twelve new). Flight identifiers are unique within each run. Continuous generation has a finite identifier pool (27,200 Central identifiers and 3,400 separately reserved background identifiers), after which no new traffic spawns; exited dynamic aircraft are pruned from the live list. This is not a live airline schedule or fleet database.
 - Background traffic: independently configure 0–40 external flights/hour (0 default/off), with eight straight transit lanes confined to the surrounding sectors; seeded independently, subject to admission checks. No radio, control, requests or Central traffic counts.
 - Exercise identifier is a compact non-cryptographic hash of validated seed, settings and control mode. Retain the complete settings and generator version for replay, not just this hash. Identical settings reproduce planned traffic and request plans, not controller-dependent trajectories, actual radio timing or incidental greetings. Save Statistics exports the settings. No import or session recording yet.
 
@@ -47,3 +47,8 @@ Add explicit candidate transcript variants for Beeline (BEL), including Bee line
 
 ## v0.2.10.4 — measurement and label dragging
 Drag aircraft labels while Measure is active, before, between or after picking endpoints. A click still selects an endpoint; dragging neither replaces nor adds an endpoint and preserves the selected aircraft in measurement mode. Background pan remains disabled in measurement mode. 16 mocked-DOM interaction checks passed; live Chrome verification pending.
+
+
+## v0.2.10.5 — protected opening
+GEN-3 checks the initially assumed aircraft against one another for the first 120 simulated seconds under their initial clearances, with 6 NM / 1,200 ft buffer criteria. Deterministic alternative starting positions and flight levels are evaluated before the exercise starts. Original vertical profiles are preferred, but may be changed or levelled during setup. If no safe candidate exists, that initial aircraft is omitted and counted in Statistics; no in-flight clearance is changed. Inbound admission also covers the remaining opening period. The fixed tutorial is unchanged; controller decisions can still cause infringements at any time, and unmanaged conflicts can develop after the opening period. No predictive aid is shown to the controller. GEN-3 changes initial conditions compared with GEN-2.
+Regression: seed c724f7ee35eb39e1, original GEN2-248DBDCA (Advanced, 40/h, 8 initial, 30% evolving, high complexity, 30 minutes, level/direct request probabilities 35/40%, background off, automatic mode). Reproduced UAE100/DAL104 loss at simulated second 31 with one-second steps. Corrected opening passed 480 quarter-second samples, exact reset, and 75 additional 120-second high-density runs at 15 initial aircraft, 60/h, 60% evolving and 40 background/h. All requested initial aircraft placed in these tests; 224 placements adjusted in the 75 stress runs. 633 checks passed. Live browser verification pending.
