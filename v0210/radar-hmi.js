@@ -38,7 +38,7 @@ window.RadarHMI=(()=>{
    $('vectorTime').value=String(p.vector);$('historyCount').value=String(p.history);
    for(const k of ['routes','fixes','sectors','frequencies'])$('layer-'+k).checked=p[k];
    $('measureMode').setAttribute('aria-pressed',String(mode));$('measureMode').textContent=mode?'Measure: on':'Measure';
-   $('measureHint').textContent=mode?(ends.length===0?'Pick first point or aircraft':ends.length===1?'Pick second point or aircraft':'Pick to start another measurement'):'';
+   $('measureHint').textContent=mode?(ends.length===0?'Pick first point or aircraft · drag labels freely':ends.length===1?'Pick second point or aircraft · drag labels freely':'Click for new measurement · drag labels freely'):'';
   }
   function draw(){
    if(rendering)return;rendering=true;
@@ -99,8 +99,9 @@ window.RadarHMI=(()=>{
   svg.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;closeMenu();e.preventDefault();focusRadar();const node=e.target.closest?.('[data-aircraft]'),id=node?.getAttribute('data-aircraft'),part=node?.getAttribute('data-part'),q=pos(e),a=aircraft(id);
    drag={pointer:e.pointerId,id:a?id:null,part,from:q,center:[...center],moved:false,off:a?(offsets.get(id)||[cam().project([a.x,a.y])[0]>width-145?-128:15,cam().project([a.x,a.y])[1]<48?18:-18]):null};
    svg.setPointerCapture(e.pointerId);});
-  svg.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const q=pos(e),dx=q[0]-drag.from[0],dy=q[1]-drag.from[1];if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;if(mode)return;
-   if(drag.id&&drag.part==='label'){offsets.set(drag.id,[drag.off[0]+dx,drag.off[1]+dy]);selected=drag.id;}else if(!drag.id){const sc=cam().scale;center=[drag.center[0]-dx/sc,drag.center[1]-dy/sc];}draw();});
+  svg.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const q=pos(e),dx=q[0]-drag.from[0],dy=q[1]-drag.from[1];if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;
+   // Label movement is independent of measurement. A drag must not add or replace an endpoint.
+   if(drag.id&&drag.part==='label'){offsets.set(drag.id,[drag.off[0]+dx,drag.off[1]+dy]);if(!mode)selected=drag.id;}else if(mode)return;else if(!drag.id){const sc=cam().scale;center=[drag.center[0]-dx/sc,drag.center[1]-dy/sc];}draw();});
   svg.addEventListener('pointerup',e=>finish(e));svg.addEventListener('pointercancel',e=>finish(e,true));svg.addEventListener('lostpointercapture',e=>finish(e,true));
   svg.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1),-300,300)*.002),pos(e));},{passive:false});
   function closeMenu(){menuId=null;menu.hidden=true;}
