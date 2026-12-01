@@ -1,4 +1,8 @@
 # Changelog
+## v0.2.10.1 (upstream admission protection)
+- Check generated inbound trajectories against existing traffic before spawning, including boundary crossing and first 20 simulated seconds in Central. Delay unsafe arrivals; no changes to live clearances or controller-facing predictive aids.
+- Record admission delays in statistics. Preserve fixed tutorial and seeded underlying schedule.
+- Recreated CHARLIE head-on descending inbound regression and five seeded high-demand runs passed (10 checks). Subsequent controller changes can still produce conflicts; live verification pending.
 ## v0.2.10 (dynamic traffic and pilot initiative)
 - Preserve v0.2.9.2 in /v029/; new /v0210/ opens the unchanged fixed tutorial by default.
 - Optional configuration dialog, presets, seeded streaming arrivals, initial occupancy, 34 configured operators, 18 routes, evolving profiles, duration, repeatable reset and exercise ID.
