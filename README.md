@@ -1,8 +1,12 @@
-# ATM Sandbox v0.2
+# ATM Sandbox
 Experimental fictional en-route ATC simulator. Not a validated training device and not for operational use.
 
+## Knowledge atlas
+
+**[Open the simulator knowledge atlas](https://ppbatintegra.github.io/atm_simulator/docs/)** — maintained operating guide, radar and HMI reference, supported phraseology, sector and traffic data, speech troubleshooting, architecture, requirements and roadmap. It describes the current designated release; the sections below describe the original v0.2 baseline. See the atlas for current functionality.
+
 ## Latest release
-Bookmark https://ppbatintegra.github.io/atm_simulator/latest/ to open the latest designated simulator release. This is a stable redirect; the version-specific simulator and lab URLs remain available. On each future simulator release, update `latest/index.html` (both the redirect URL and fallback link, with the new cache-busting version query) after the release files are committed. Do not advance it for experimental lab-only changes or incomplete commits. GitHub Pages publication and CDN caching may delay availability; this link does not automatically track arbitrary commits.
+Bookmark https://ppbatintegra.github.io/atm_simulator/latest/ to open the latest designated simulator release. This is a stable redirect; the version-specific simulator and lab URLs remain available. On each future simulator release, update `latest/index.html` (both the redirect URL and fallback link, with the new cache-busting version query) after the release files are committed. Update the relevant atlas pages and topic index with each release. Do not advance it for documentation-only or experimental lab-only changes or incomplete commits. GitHub Pages publication and CDN caching may delay availability; this link does not automatically track arbitrary commits.
 
 ## Run
 Enable GitHub Pages from main / (root) under Settings > Pages, then open the HTTPS URL. On iPhone use Safari, Share > Add to Home Screen. Tap Start and Transmit (tap again to finish), or enter a typed clearance. Internet and microphone permissions may be required for speech recognition. The PWA caches application files; offline recognition is not guaranteed.
