@@ -19,5 +19,12 @@ Open https://ppbatintegra.github.io/atm_simulator/latest/ or https://ppbatintegr
 - Radar labels and selected-aircraft information show IAS instead of GS; speed vectors still use GS. Traffic list continues to show both.
 - 21 mocked-DOM/logic checks passed for measurement and keyboard/mouse PTT, focus, IAS and GS vectors; live browser verification pending.
 
+## v0.2.9.2 — social radio and manual control actions
+- Initial reports randomly include no greeting, Hello, or a time-appropriate greeting based on the browser's local clock. Successful transfers acknowledge a recognised optional sign-off (e.g. goodbye, bye, good afternoon, have a nice day, thanks). No change to operational clearance parameters.
+- Choose Automatic (default) or Manual assume/release before starting or issuing the first instruction. Reset unlocks the selection. The three initially assumed aircraft remain assumed in both modes.
+- In manual mode, radio contact, verbal identification and electronic assumption are separate. Right-click a contacted aircraft label/symbol and select Assume, before or after verbal identification. Both are needed for normal clearances. Compound identification/clearance requires electronic assumption first.
+- Frequency handover remains voice/typed and requires the existing eligibility checks. After successful pilot readback, right-click and Release / transfer; the REL? label stays amber until released. Released aircraft are grey, and control ownership passes at the matching sector boundary (or immediately if already there). This is a simplified electronic workflow, not full inter-sector coordination. Alerts override colour.
+- 70 logic/regression and 17 mocked-DOM interaction checks passed. Actual Chrome pointer and audio behaviour still require live testing.
+
 ## Regression
 37 programmatic checks (camera geometry, range/bearing, preferences, colour, syntax, HTML bindings, transfer, initial contact, radar contact and clarification) and 17 mocked-DOM interaction/startup checks passed. Actual Chrome pointer behaviour, viewport layout, audio and GitHub Pages deployment not independently verified. Existing twelve-flight fixed scenario remains unchanged. Dynamic traffic generation and electronic clearance/coordination remain deferred.
