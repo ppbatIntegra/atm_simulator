@@ -1,4 +1,4 @@
-# ATM Sandbox v0.2.10.8 — dynamic traffic and pilot initiative
+# ATM Sandbox v0.2.10.9 — dynamic traffic and pilot initiative
 
 Open https://ppbatintegra.github.io/atm_simulator/latest/ or /v0210/. The previous v0.2.9.2 is preserved at /v029/?v=0292. Startup always loads the original fixed tutorial, Automatic control and no autonomous requests. No new installation or paid service.
 
@@ -66,3 +66,7 @@ GEN-4 assigns numbers from 100–999 using a separate seed-derived shuffle per o
 
 ## v0.2.10.8 — clearer speed vectors
 Aircraft speed vectors use a 2.4-pixel stroke with rounded ends instead of 1.3 pixels. Label connectors remain 0.8 pixels. Vector geometry, aircraft colours, zoom behavior and time settings are unchanged. Eight mocked SVG rendering checks passed; live visual verification pending.
+
+
+## v0.2.10.9 — complete callsign reference and recognition flexibility
+The printable cheat sheet and radio basics now list all 34 configured airline / ICAO code / telephony designator pairs alphabetically, including the fixed tutorial examples. Explicit candidate transcription and commercial-name variants cover every operator (143 dictionary entries). The parser also accepts the exact ICAO code in letters or three ICAO spelling words followed by the exact three-digit identifier. Bare easyJet is not mapped because EZY/EJU are distinct operators; use Easy/Alpine or the exact code. Existing unique-address, eligibility and numeric validation remain unchanged. Chrome ATC vocabulary adds exact code hints for eligible flights. GEN-4 and the ASR models are unchanged. 427 parser/regression checks passed using all 34 airlines with the same flight number; live microphone effectiveness and actual print layout remain unverified. Alias spellings are anticipated transcript variants, not operational phraseology or measured ASR outcomes.
