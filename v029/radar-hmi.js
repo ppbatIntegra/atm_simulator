@@ -2,7 +2,7 @@
 window.RadarHMI=(()=>{
  const defaults={vector:1,history:5,routes:true,fixes:true,sectors:true,frequencies:true};
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
- const colour=a=>a.warning?'#ff986c':a.radio==='transferred'?'#89979e':a.radio==='transferring'?'#e8c279':a.identified?'#87e8ae':a.radio==='contacted'?'#76c5f5':'#e6e9eb';
+ const colour=a=>a.warning?'#ff986c':a.radio==='transferred'?(a.released===false?'#e8c279':'#89979e'):a.radio==='transferring'?'#e8c279':a.identified&&(!a.manualPending)?'#87e8ae':a.radio==='contacted'?'#76c5f5':'#e6e9eb';
  function prefs(input){const p={...defaults};if(!input||typeof input!=='object')return p;if([0,1,2,3,5,10].includes(input.vector))p.vector=input.vector;if([0,3,5,8].includes(input.history))p.history=input.history;for(const k of ['routes','fixes','sectors','frequencies'])if(typeof input[k]==='boolean')p[k]=input[k];return p;}
  function camera(bounds,width,height,zoom=1,center=bounds.map(v=>v/2)){
   const scale=Math.min(width/bounds[0],height/bounds[1])*zoom;
@@ -15,9 +15,9 @@ window.RadarHMI=(()=>{
  function create(sim,svg,ui){
   const bounds=sim.config.bounds,ns='http://www.w3.org/2000/svg',storageKey='atm-sandbox-hmi-v029';
   let p;try{p=prefs(JSON.parse(localStorage.getItem(storageKey)));}catch{p=prefs(null);}
-  let zoom=1,center=bounds.map(v=>v/2),width=800,height=520,selected=null,offsets=new Map(),mode=false,ends=[],drag=null,rendering=false;
+  let zoom=1,center=bounds.map(v=>v/2),width=800,height=520,selected=null,offsets=new Map(),mode=false,ends=[],drag=null,rendering=false,menuId=null;
   const $=id=>document.getElementById(id);
-  const scope=ui.scope;
+  const scope=ui.scope,menu=$('aircraftMenu');
   // Radar interactions deliberately move focus away from stale form controls.
   const focusRadar=()=>{try{svg.focus({preventScroll:true});}catch{svg.focus?.();}};
   const active=()=>sim.aircraft.filter(a=>!a.out);
@@ -65,7 +65,7 @@ window.RadarHMI=(()=>{
     if(sel){poly(plan(sel).map(P),'#86cce9',{'stroke-width':1.4,'stroke-dasharray':'7 5','pointer-events':'none'});if(sel.nav!=='route')poly(cleared(sel).map(P),'#e2d59a',{'stroke-width':1.4,'pointer-events':'none'});}
     const bad=new Set(sim.conflicts().flat());
     for(const a of active().sort((a,b)=>Number(a.id===selected)-Number(b.id===selected))){
-     const [x,y]=P([a.x,a.y]),c=bad.has(a.id)?'#ff986c':colour(a),r=a.h*Math.PI/180;
+     const [x,y]=P([a.x,a.y]),c=bad.has(a.id)?'#ff986c':colour({...a,manualPending:sim.manualControl&&!sim.assumed(a)}),r=a.h*Math.PI/180;
      if(p.history)for(const q of a.trail.slice(-p.history)){const [tx,ty]=P(q);el('circle',{cx:tx,cy:ty,r:1.6,fill:c,opacity:.48,'pointer-events':'none'});}
      if(p.vector){const d=a.gs*p.vector/60;line([x,y],P([a.x+Math.sin(r)*d,a.y-Math.cos(r)*d]),c,{'stroke-width':1.3,'pointer-events':'none'});}
      if(a.id===selected)el('circle',{cx:x,cy:y,r:10,stroke:'#e8f4ff',fill:'none','stroke-width':1.3,'pointer-events':'none'});
@@ -75,7 +75,7 @@ window.RadarHMI=(()=>{
      const tx=x+off[0],ty=y+off[1],e=sim.nextExit(a),sector=a.radio==='transferred'?a.transferTo:a.entered&&a.sector!==sim.central.id?a.sector:e?.sector;
      const exit=[...a.remaining].reverse().find(k=>typeof k==='string')||[...sim.config.routes[a.route]].reverse().find(k=>typeof k==='string')||'—';
      const trend=a.tfl>Math.round(a.fl)?'↑':a.tfl<Math.round(a.fl)?'↓':'=';
-     const lines=[a.id+' '+a.type,Math.round(a.fl)+' '+trend+' '+a.tfl+'  '+speedLabel(a),exit+' / '+(sector||'—')+(a.radio==='transferred'?' XFR':a.radio==='transferring'?' XFR?':'')];
+     const lines=[a.id+' '+a.type,Math.round(a.fl)+' '+trend+' '+a.tfl+'  '+speedLabel(a),exit+' / '+(sector||'—')+(a.radio==='transferred'?(a.released?' XFR':' REL?'):a.radio==='transferring'?' XFR?':sim.manualControl&&sim.canAssume(a)?' ASM?':'')];
      const labelW=Math.max(...lines.map(v=>v.length))*6.6+10;
      line([x,y],[tx+(off[0]<0?labelW-5:0),ty],c,{'stroke-width':.8,'pointer-events':'none'});
      const g=el('g',{'data-aircraft':a.id,'data-part':'label',cursor:'move'});
@@ -93,15 +93,21 @@ window.RadarHMI=(()=>{
   function pick(id){selected=aircraft(id)?id:null;draw();}
   function zoomBy(factor,at=[width/2,height/2]){const r=zoomAt(bounds,width,height,zoom,center,at,factor);zoom=r.zoom;center=r.center;sync();draw();}
   function resetView(){zoom=1;center=bounds.map(v=>v/2);sync();draw();}
-  function resetExercise(){selected=null;offsets.clear();ends=[];mode=false;drag=null;sync();draw();}
+  function resetExercise(){closeMenu();selected=null;offsets.clear();ends=[];mode=false;drag=null;sync();draw();}
   function finish(e,cancel=false){if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;try{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);}catch{}if(!cancel&&!d.moved){if(mode){if(ends.length>=2)ends=[];ends.push(d.id?{id:d.id}:{world:cam().unproject(pos(e))});sync();}else selected=d.id||null;}draw();}
-  svg.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;e.preventDefault();focusRadar();const node=e.target.closest?.('[data-aircraft]'),id=node?.getAttribute('data-aircraft'),part=node?.getAttribute('data-part'),q=pos(e),a=aircraft(id);
+  svg.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;closeMenu();e.preventDefault();focusRadar();const node=e.target.closest?.('[data-aircraft]'),id=node?.getAttribute('data-aircraft'),part=node?.getAttribute('data-part'),q=pos(e),a=aircraft(id);
    drag={pointer:e.pointerId,id:a?id:null,part,from:q,center:[...center],moved:false,off:a?(offsets.get(id)||[cam().project([a.x,a.y])[0]>width-145?-128:15,cam().project([a.x,a.y])[1]<48?18:-18]):null};
    svg.setPointerCapture(e.pointerId);});
   svg.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const q=pos(e),dx=q[0]-drag.from[0],dy=q[1]-drag.from[1];if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;if(mode)return;
    if(drag.id&&drag.part==='label'){offsets.set(drag.id,[drag.off[0]+dx,drag.off[1]+dy]);selected=drag.id;}else if(!drag.id){const sc=cam().scale;center=[drag.center[0]-dx/sc,drag.center[1]-dy/sc];}draw();});
   svg.addEventListener('pointerup',e=>finish(e));svg.addEventListener('pointercancel',e=>finish(e,true));svg.addEventListener('lostpointercapture',e=>finish(e,true));
   svg.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1),-300,300)*.002),pos(e));},{passive:false});
+  function closeMenu(){menuId=null;menu.hidden=true;}
+  function openMenu(e,id){if(!sim.manualControl)return;const a=aircraft(id);if(!a)return;e.preventDefault();focusRadar();selected=id;menuId=id;$('menuCallsign').textContent=id;$('menuAssume').disabled=!sim.canAssume(a);$('menuRelease').disabled=!sim.canRelease(a);$('menuHint').textContent=sim.canAssume(a)?'Establish identification separately by radio.':sim.canRelease(a)?'Frequency readback completed; release electronically.':'No electronic action available in this state.';menu.hidden=false;const rect=scope.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX-rect.left,rect.width-menu.offsetWidth-4))+'px';menu.style.top=Math.max(4,Math.min(e.clientY-rect.top,rect.height-menu.offsetHeight-4))+'px';draw();}
+  svg.addEventListener('contextmenu',e=>{const node=e.target.closest?.('[data-aircraft]');if(node&&sim.manualControl)openMenu(e,node.getAttribute('data-aircraft'));});
+  document.addEventListener('pointerdown',e=>{if(menuId&&!e.target.closest?.('#aircraftMenu'))closeMenu();});
+  function menuAction(action){const a=aircraft(menuId);closeMenu();if(a)ui.onControl?.(action,a);focusRadar();draw();}
+  $('menuAssume').onclick=()=>menuAction('assume');$('menuRelease').onclick=()=>menuAction('release');$('menuClose').onclick=()=>{closeMenu();focusRadar();};
   $('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(.8);$('resetView').onclick=resetView;$('resetLabels').onclick=()=>{offsets.clear();draw();};
   $('vectorTime').onchange=e=>{p=prefs({...p,vector:Number(e.target.value)});save();sync();draw();};
   $('historyCount').onchange=e=>{p=prefs({...p,history:Number(e.target.value)});save();sync();draw();};
@@ -109,9 +115,9 @@ window.RadarHMI=(()=>{
   $('measureMode').onclick=()=>{mode=!mode;if(!mode)ends=[];focusRadar();sync();draw();};$('clearMeasure').onclick=()=>{ends=[];mode=false;focusRadar();sync();draw();};
   function focusState(){const on=document.fullscreenElement===scope||scope.classList.contains('radar-expanded');$('fullscreenRadar').textContent=on?'Exit expanded':'Expand radar';$('fullscreenRadar').setAttribute('aria-pressed',String(on));requestAnimationFrame(draw);}
   $('fullscreenRadar').onclick=async()=>{if(document.fullscreenElement===scope){await document.exitFullscreen();return;}if(scope.classList.contains('radar-expanded')){scope.classList.remove('radar-expanded');focusState();return;}try{if(!scope.requestFullscreen)throw Error('Fullscreen unavailable');await scope.requestFullscreen();}catch{scope.classList.add('radar-expanded');focusState();}};
-  document.addEventListener('fullscreenchange',focusState);window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(scope.classList.contains('radar-expanded')){scope.classList.remove('radar-expanded');focusState();}else if(mode){mode=false;ends=[];sync();draw();}}});
+  document.addEventListener('fullscreenchange',focusState);window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(menuId){closeMenu();focusRadar();return;}if(scope.classList.contains('radar-expanded')){scope.classList.remove('radar-expanded');focusState();}else if(mode){mode=false;ends=[];sync();draw();}}});
   if(window.ResizeObserver)new ResizeObserver(()=>draw()).observe(svg);else window.addEventListener('resize',draw);
-  sync();draw();return {draw,pick,resetExercise,resetView,get selected(){return selected;}};
+  sync();draw();return {draw,pick,resetExercise,resetView,closeMenu,openMenu,get selected(){return selected;}};
  }
  return {create,prefs,camera,zoomAt,measure,colour,speedLabel};
 })();
