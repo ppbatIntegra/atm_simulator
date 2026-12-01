@@ -27,7 +27,7 @@ window.TrafficGenerator=(()=>{
    let op=pick(roster),id;for(let i=0;i<roster.length*900;i++){const j=(serial+i)%900+100;id=op[0]+j;if(!used.has(id))break;if(i%900===899)op=roster[(roster.indexOf(op)+1)%roster.length];}
    if(used.has(id))return null;used.add(id);serial++;
    const route=pick(pool),r=rts[route],entry=base.fixes[r[0]],v=outward[boundary[r[0]]],gs=410+Math.floor(rand()*7)*5,ias=260+Math.floor(rand()*7)*5;
-   let fl=pick(levels),targetFL=fl;if(rand()*100<s.vertical){targetFL=fl+pick([-40,-30,30,40]);targetFL=Math.max(270,Math.min(410,targetFL));}
+   let fl=pick(levels),targetFL=fl;if(rand()*100<s.vertical){const candidates=[fl-60,fl-40,fl+40,fl+60].filter(v=>v>=250&&v<=450);targetFL=pick(candidates);}
    // Start evolving flights near entry, with a pre-existing clearance. Planned profile is seeded.
    const position=[entry[0]+v[0]*15,entry[1]+v[1]*15];
    const plan={level:rand()*100<s.levelRequests?{delay:60+Math.floor(rand()*180),delta:pick([-40,-20,20,40])}:null,direct:rand()*100<s.directRequests?{delay:60+Math.floor(rand()*150)}:null};
