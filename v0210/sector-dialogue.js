@@ -9,7 +9,7 @@ window.createSectorDialogue=function(sim){
  P.normalize=function(raw){let t=String(raw).toLowerCase();for(const [alias,canonical] of Object.entries(telephonyAliases)){if(!roster.some(a=>a.telephony.toLowerCase()===canonical)||roster.some(a=>a.telephony.toLowerCase()===alias))continue;const pattern=alias.split(' ').join('[ -]+');t=t.replace(new RegExp('\\b'+pattern+'(?=\\s|\\d|,|$)','g'),canonical+' ');}for(const code of codes){const pattern=code.split('').join('[. -]*');t=t.replace(new RegExp('\\b'+pattern+'(?=\\s|\\d)','g'),code+' ');}for(const name of new Set(roster.map(a=>a.telephony.toLowerCase()))){const compact=name.replace(/ /g,'');if(compact!==name)t=t.replace(new RegExp('\\b'+compact+'(?=\\s|\\d)','g'),name+' ');t=t.replace(new RegExp('\\b'+name+'(?=\\d)','g'),name+' ');}t=originalNormalize(t);
  // Explicit candidate ASR variants, after digit normalisation. Require a
  // complete three-digit flight identifier; do not infer or repair digits.
- const candidateAliases={'beeline':['bee line','be line','b line','bee lien','beeline'], 'etihad':['eti had','ethi had','ethihad','etih ad','etihadd','itihad','ittihad','etti had','etty had','ettyhad','it had']};
+ const candidateAliases={'beeline':['bee line','be line','b line','bee lien','beeline'], 'etihad':['eti had','ethi had','ethihad','etih ad','etihadd','itihad','ittihad','etti had','etty had','ettyhad','it had'], 'aegean':['agean','aegian','egean','agian','aegeon','egeon','a gean','a jean','a gian','ae gean','age an']};
  for(const [canonical,variants] of Object.entries(candidateAliases)){
   if(!roster.some(a=>a.telephony.toLowerCase()===canonical))continue;
   for(const alias of variants){
