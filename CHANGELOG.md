@@ -1,4 +1,8 @@
 # Changelog
+## v0.2.9.2 (radio courtesies and optional manual control)
+- Add variable time-appropriate initial greetings and context-sensitive replies to optional transfer sign-offs.
+- Add pre-exercise Automatic / Manual assume-release setting. Manual mode separates spoken identification from electronic assumption, and radio handover from electronic release, via aircraft right-click menu. Both identification and assumption required before normal clearances; existing transfer eligibility retained. Pending release amber, released grey.
+- 70 logic/regression and 17 mocked-DOM checks passed; live Chrome verification pending. Update knowledge atlas and permanent latest pointer.
 ## v0.2.9.1 (HMI refinements)
 - Restore radar focus on measurement interactions; add shared radar-local PTT control usable while measuring or expanded. Keep measurements active during radio transmissions.
 - Restore IAS in labels and selected-aircraft details; retain GS for vector calculations.
