@@ -1,0 +1,44 @@
+'use strict';
+window.TrafficGenerator=(()=>{
+ const version='GEN-1';
+ // ICAO operator codes, configured spoken designators and representative types.
+ const roster=[
+ ['DLH','Lufthansa','A320 B738 A321'],['KLM','KLM','B738 A321 E195'],['BAW','Speedbird','A319 A320 A321'],['AFR','Air France','A220 A320 A321'],['SAS','Scandinavian','A320 A321'],['THY','Turkish','B738 A321'],['IBE','Iberia','A320 A321'],['AUA','Austrian','A320 E195'],['SWR','Swiss','A220 A320'],['FIN','Finnair','A319 A320 A321'],['LOT','LOT','E195 B738'],['TAP','Air Portugal','A320 A321'],['RYR','Ryanair','B738'],['EZY','Easy','A319 A320 A321'],['EJU','Alpine','A320 A321'],['EIN','Shamrock','A320 A321'],['UAE','Emirates','B77W A388'],['QTR','Qatari','B77W A359'],['ETD','Etihad','B789 A359'],['WZZ','Wizzair','A320 A321'],['VLG','Vueling','A320 A321'],['AEE','Aegean','A320 A321'],['BEL','Beeline','A319 A320'],['EWG','Eurowings','A319 A320'],['NAX','Nor Shuttle','B738'],['ICE','Iceair','B752 B38M'],['AAL','American','B789 B77W'],['UAL','United','B789 B77W'],['DAL','Delta','A333 A359'],['ACA','Air Canada','B789 B77W'],['SIA','Singapore','A359 B77W'],['JAL','Japan Air','B789 B77W'],['ANA','All Nippon','B789 B77W'],['KAL','Korean Air','B789 B77W']];
+ const presets={beginner:{rate:8,initial:2,vertical:0,complexity:'low',levelRequests:10,directRequests:15},familiar:{rate:15,initial:3,vertical:10,complexity:'low',levelRequests:20,directRequests:20},intermediate:{rate:25,initial:5,vertical:20,complexity:'moderate',levelRequests:25,directRequests:30},advanced:{rate:40,initial:8,vertical:30,complexity:'high',levelRequests:35,directRequests:40},high:{rate:55,initial:10,vertical:40,complexity:'high',levelRequests:45,directRequests:50}};
+ const defaults={rate:20,initial:3,vertical:20,complexity:'moderate',duration:30,seed:'12345',levelRequests:25,directRequests:30};
+ function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+ function rng(seed){let x=hash(seed);return ()=>{x=(x+0x6D2B79F5)|0;let t=Math.imul(x^x>>>15,1|x);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296;};}
+ const bounded=(x,lo,hi,d)=>Number.isFinite(Number(x))&&x!==''?Math.max(lo,Math.min(hi,Math.round(Number(x)))):d;
+ function validate(s={}){return {rate:bounded(s.rate,5,60,20),initial:bounded(s.initial,0,15,3),vertical:bounded(s.vertical,0,60,20),complexity:['low','moderate','high'].includes(s.complexity)?s.complexity:'moderate',duration:['15','30','60','continuous'].includes(String(s.duration))?String(s.duration):'30',seed:String(s.seed??defaults.seed).trim().slice(0,80)||defaults.seed,levelRequests:bounded(s.levelRequests,0,100,25),directRequests:bounded(s.directRequests,0,100,30)};}
+ function identity(s,manual=false){return 'GEN1-'+hash(JSON.stringify(validate(s))+'|'+(manual?'manual':'auto')).toString(16).padStart(8,'0').toUpperCase();}
+ const boundary={ALFA:'W',JULIET:'W',DELTA:'W',BRAVO:'E',KILO:'E',CHARLIE:'E',FOXTROT:'N',HOTEL:'N',GOLF:'S',INDIA:'S'};
+ const outward={W:[-1,0],E:[1,0],N:[0,-1],S:[0,1]};
+ function routes(base){const out=JSON.parse(JSON.stringify(base.routes));const add=(id,points)=>{const end=base.fixes[points.at(-1)],v=outward[boundary[points.at(-1)]];out[id]=[...points,[v[0]<0?-1:v[0]>0?201:end[0],v[1]<0?-1:v[1]>0?131:end[1]]];};
+  add('WM',['JULIET','KILO']);add('WL',['DELTA','CHARLIE']);add('NE',['FOXTROT','BRAVO']);add('NW',['HOTEL','ALFA']);add('SE',['GOLF','CHARLIE']);add('SW',['INDIA','DELTA']);add('WN',['ALFA','ECHO','HOTEL']);add('WS',['DELTA','ECHO','GOLF']);add('ES',['BRAVO','ECHO','INDIA']);add('EN',['CHARLIE','ECHO','FOXTROT']);add('NWE',['HOTEL','ECHO','DELTA']);add('SWE',['GOLF','ECHO','ALFA']);return out;
+ }
+ const low=['WE','WM','WL'],moderate=[...low,'EW','NS','SN','WSE','ENW','NE','SW'],high=[...moderate,'NW','SE','WN','WS','ES','EN','NWE','SWE'];
+ function create(base,settings){
+  const s=validate(settings),rand=rng(s.seed),rts=routes(base),pool=s.complexity==='low'?low:s.complexity==='high'?high:moderate;
+  const pick=a=>a[Math.floor(rand()*a.length)],used=new Set();let serial=0;
+  const limit=s.duration==='continuous'?Infinity:Number(s.duration)*60,interval=3600/s.rate;
+  const initial=[],levels=s.complexity==='low'?[310,330,350,370,390]:s.complexity==='moderate'?[300,310,320,330,340,350,360,370,380,390]:[310,320,330,340,350,360,370];
+  function flight(at,assumed=false){
+   if(used.size>=roster.length*900)return null;
+   let op=pick(roster),id;for(let i=0;i<roster.length*900;i++){const j=(serial+i)%900+100;id=op[0]+j;if(!used.has(id))break;if(i%900===899)op=roster[(roster.indexOf(op)+1)%roster.length];}
+   if(used.has(id))return null;used.add(id);serial++;
+   const route=pick(pool),r=rts[route],entry=base.fixes[r[0]],v=outward[boundary[r[0]]],gs=410+Math.floor(rand()*7)*5,ias=260+Math.floor(rand()*7)*5;
+   let fl=pick(levels),targetFL=fl;if(rand()*100<s.vertical){targetFL=fl+pick([-40,-30,30,40]);targetFL=Math.max(270,Math.min(410,targetFL));}
+   // Start evolving flights near entry, with a pre-existing clearance. Planned profile is seeded.
+   const position=[entry[0]+v[0]*15,entry[1]+v[1]*15];
+   const plan={level:rand()*100<s.levelRequests?{delay:60+Math.floor(rand()*180),delta:pick([-40,-20,20,40])}:null,direct:rand()*100<s.directRequests?{delay:60+Math.floor(rand()*150)}:null};
+   const d={id,telephony:op[1],type:pick(op[2].split(' ')),fl,ias,gs,targetFL,route,position,at,assumed,requestPlan:plan};
+   if(assumed){const q=base.fixes[r[1]],fraction=.15+rand()*.65;d.position=[entry[0]+(q[0]-entry[0])*fraction,entry[1]+(q[1]-entry[1])*fraction];let tries=0;while(initial.some(a=>Math.abs(a.fl-d.fl)<10&&Math.hypot(a.position[0]-d.position[0],a.position[1]-d.position[1])<7)&&tries++<30){d.fl=pick(levels);d.targetFL=d.fl;const f=.1+rand()*.8;d.position=[entry[0]+(q[0]-entry[0])*f,entry[1]+(q[1]-entry[1])*f];}if(initial.some(a=>Math.abs(a.fl-d.fl)<10&&Math.hypot(a.position[0]-d.position[0],a.position[1]-d.position[1])<5)){for(let l=250;l<=450;l+=10)if(!initial.some(a=>Math.abs(a.fl-l)<10&&Math.hypot(a.position[0]-d.position[0],a.position[1]-d.position[1])<5)){d.fl=d.targetFL=l;break;}}initial.push(d);}
+   return d;
+  }
+  for(let i=0;i<s.initial;i++)flight(0,true);
+  let nextAt=0; // rate describes scheduled inbound spawns; boundary entry follows after travel.
+  function next(){if(nextAt>=limit)return null;const t=nextAt;nextAt+=interval*(.8+.4*rand());return flight(t);}
+  return {settings:s,initial,routes:rts,next,limit,version,id:identity(s)};
+ }
+ return {version,roster:roster.map(([code,telephony,types])=>({code,telephony,types})),defaults,presets,validate,identity,create};
+})();
