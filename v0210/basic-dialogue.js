@@ -42,5 +42,5 @@ window.BasicDialogue=(()=>{
   if(r.aircraft){const id=r.aircraft.id;if(!r.preserve){pending.delete(id);if(r.next)pending.set(id,r.next);}if(r.read)last.set(id,r.read);}
   return r;
  }
- return {address,inspect,process,forget(id){pending.delete(id);last.delete(id);},clear(){pending.clear();last.clear();},pending(id,now=Date.now()){const p=pending.get(id);return p&&now-p.at<=TTL?p.pattern.label:null;}};
+ return {address,inspect,process,remember(id,text){pending.delete(id);last.set(id,text);},forget(id){pending.delete(id);last.delete(id);},clear(){pending.clear();last.clear();},pending(id,now=Date.now()){const p=pending.get(id);return p&&now-p.at<=TTL?p.pattern.label:null;}};
 })();
