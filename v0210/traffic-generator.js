@@ -28,7 +28,7 @@ window.TrafficGenerator=(()=>{
    if(used.has(id))return null;used.add(id);serial++;
    const route=pick(pool),r=rts[route],entry=base.fixes[r[0]],v=outward[boundary[r[0]]],gs=410+Math.floor(rand()*7)*5,ias=260+Math.floor(rand()*7)*5;
    let fl=pick(levels),targetFL=fl;if(rand()*100<s.vertical){const candidates=[fl-60,fl-40,fl+40,fl+60].filter(v=>v>=250&&v<=450);targetFL=pick(candidates);}
-   // Start evolving flights near entry, with a pre-existing clearance. Planned profile is seeded.
+   // Start evolving flights within 15 NM of entry, with a pre-existing clearance. Planned profile is seeded.
    const [W,H]=base.bounds,position=[v[0]<0?.5:v[0]>0?W-.5:entry[0],v[1]<0?.5:v[1]>0?H-.5:entry[1]];
    const plan={level:rand()*100<s.levelRequests?{delay:60+Math.floor(rand()*180),delta:pick([-40,-20,20,40])}:null,direct:rand()*100<s.directRequests?{delay:60+Math.floor(rand()*150)}:null};
    const d={id,telephony:op[1],type:pick(op[2].split(' ')),fl,ias,gs,targetFL,route,position,at,assumed,requestPlan:plan};
@@ -40,7 +40,7 @@ window.TrafficGenerator=(()=>{
   // A small pre-positioned pipeline at t=0 avoids a long empty start.
   let arrival=125,serialArrival=0;const queue=[];
   function prepare(){if(arrival>=limit)return false;const nominal=arrival;arrival+=interval*(.8+.4*rand());const d=flight(0);if(!d)return false;const q=base.fixes[rts[d.route][0]],lead=Math.hypot(d.position[0]-q[0],d.position[1]-q[1])*3600/d.gs;d.nominalEntry=nominal;d.at=nominal-lead;d.order=serialArrival++;queue.push(d);return true;}
-  function next(){if(!queue.length&&!prepare())return null;queue.sort((a,b)=>a.at-b.at||a.order-b.order);while(arrival-550<queue[0].at&&prepare())queue.sort((a,b)=>a.at-b.at||a.order-b.order);const d=queue.shift();if(d.at<0){const elapsed=-d.at,q=base.fixes[rts[d.route][0]],f=Math.min(.99,elapsed*d.gs/3600/Math.hypot(q[0]-d.position[0],q[1]-d.position[1]));d.position=d.position.map((v,i)=>v+(q[i]-v)*f);d.fl+=Math.sign(d.targetFL-d.fl)*Math.min(Math.abs(d.targetFL-d.fl),elapsed*.25);d.at=0;}return d;}
+  function next(){if(!queue.length&&!prepare())return null;queue.sort((a,b)=>a.at-b.at||a.order-b.order);while(arrival-550<queue[0].at&&prepare())queue.sort((a,b)=>a.at-b.at||a.order-b.order);const d=queue.shift();if(d.at<0){const elapsed=-d.at,q=base.fixes[rts[d.route][0]],f=Math.min(.99,elapsed*d.gs/3600/Math.hypot(q[0]-d.position[0],q[1]-d.position[1]));d.position=d.position.map((v,i)=>v+(q[i]-v)*f);const remaining=Math.hypot(d.position[0]-q[0],d.position[1]-q[1]);d.fl+=Math.sign(d.targetFL-d.fl)*Math.min(Math.abs(d.targetFL-d.fl),Math.max(0,15-remaining)*3600/d.gs*.25);d.at=0;}return d;}
   // Separate RNG: background option must not change the planned Central stream.
   const br=rng(s.seed+'|background'),bp=a=>a[Math.floor(br()*a.length)],bgUsed=new Set();let bgAt=0,bgSerial=0;
   const [W,H]=base.bounds;
