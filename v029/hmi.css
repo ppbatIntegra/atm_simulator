@@ -39,3 +39,6 @@ aside .bar{gap:4px;margin:4px 0}
 #radar:focus{outline:none}
 .radar-ptt{font:12px system-ui;min-height:27px;padding:3px 12px;background:#234657;border-color:#587986;white-space:nowrap}
 .radar-ptt[aria-pressed=true]:not(.ptt){background:#923d32;border-color:#e8a08f}
+
+#radarScope:not(.radar-expanded):not(:fullscreen){position:relative}
+.aircraft-menu{position:absolute;z-index:20;display:flex;flex-direction:column;gap:6px;max-width:220px;width:210px;padding:10px;border:1px solid #6f8998;background:#102b38;color:#dfebec;box-shadow:0 6px 18px #0008;border-radius:4px;font-size:12px}.aircraft-menu[hidden]{display:none}.aircraft-menu strong{font:600 14px monospace}.aircraft-menu button{text-align:left;font-size:13px;padding:6px 9px;min-height:30px}.aircraft-menu span{color:#b4cbd6;line-height:1.35}.aircraft-menu button:disabled{opacity:.45}
