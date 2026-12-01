@@ -1,4 +1,9 @@
 # Changelog
+## v0.2.10.2 (wider traffic picture)
+- GEN-2: dynamic inbounds appear near display edge, with warm-start pipeline, entry/exit labels and a 12 NM contact gate. Evolving profiles begin 15 NM upstream.
+- Optional 0–40 adjacent-sector flights/hour, default off. Separate seeded stream, eight exterior transit lanes, subdued EXT labels, no Central radio/control or workload counts; separate statistics.
+- Extend internal admission protection across longer approaches and external transits; preserve fixed tutorial and no controller-facing prediction.
+- 35 logic/regression, 14 mocked-DOM checks and five high-demand runs passed; no sampled external losses in those runs. Live browser verification pending.
 ## v0.2.10.1 (upstream admission protection)
 - Check generated inbound trajectories against existing traffic before spawning, including boundary crossing and first 20 simulated seconds in Central. Delay unsafe arrivals; no changes to live clearances or controller-facing predictive aids.
 - Record admission delays in statistics. Preserve fixed tutorial and seeded underlying schedule.
