@@ -1,5 +1,5 @@
 'use strict';
-(async()=>{const response=await fetch('./scenario.json?v=029');if(!response.ok)throw Error('Scenario load: '+response.status);window.Sim=createSectorSim(await response.json());window.PilotDialogue=createSectorDialogue(Sim);const $=id=>document.getElementById(id), radar=$('radar'), status=$('status'),ptt=$('ptt'),run=$('run');let running=false,last=performance.now(),pending=null,generation=0,lastRead=null,localReadyLang=null,localQuality=null,preparing=false,keyHeld=null,radioQueue=[],nextRadio=0,lastDraw=0;$('radioTitle').textContent=Sim.central.name+' · '+Sim.central.frequency;$('scopeInfo').textContent='N ↑ · '+Sim.config.bounds.join(' × ')+' NM · FL'+Sim.config.floor+'–'+Sim.config.ceiling;
+(async()=>{const response=await fetch('./scenario.json?v=029');if(!response.ok)throw Error('Scenario load: '+response.status);window.Sim=createSectorSim(await response.json());window.PilotDialogue=createSectorDialogue(Sim);const $=id=>document.getElementById(id), radar=$('radar'), status=$('status'),ptt=$('ptt'),radarPtt=$('radarPtt'),run=$('run');let running=false,last=performance.now(),pending=null,generation=0,lastRead=null,localReadyLang=null,localQuality=null,preparing=false,keyHeld=null,radioQueue=[],nextRadio=0,lastDraw=0;$('radioTitle').textContent=Sim.central.name+' · '+Sim.central.frequency;$('scopeInfo').textContent='N ↑ · '+Sim.config.bounds.join(' × ')+' NM · FL'+Sim.config.floor+'–'+Sim.config.ceiling;
 const HMI=RadarHMI.create(Sim,radar,{scope:$('radarScope'),onSelect:id=>{for(const row of $('traffic').children)row.classList.toggle('selected-aircraft',row.dataset.id===id);}});
 const state=a=>a.out?'EXITED':a.radio==='transferred'?'TRANSFERRED':a.radio==='transferring'?'TRANSFER PENDING':a.identified?'ASSUMED':a.radio==='contacted'?'IDENTIFY':a.radio==='missed'?'MISSED CONTACT':'INBOUND';
 const rows=new Map();
@@ -34,6 +34,7 @@ function controls(){
  $('radioCheck').disabled=busy;$('replay').disabled=!lastRead||busy;
  ptt.disabled=Radio.busy||preparing||(local?(p!=='idle'&&p!=='recording')||!LocalASR.ready:!Radio.supported);
  ptt.setAttribute('aria-pressed',String(recording));ptt.textContent=recording?'■ Finish transmission':Radio.busy?'RX · Pilot transmitting':p==='processing'?'Processing…':p==='starting'?'Opening microphone…':'● Transmit';
+ radarPtt.disabled=ptt.disabled;radarPtt.setAttribute('aria-pressed',String(recording));radarPtt.textContent=recording?'■ Finish TX':Radio.busy?'RX':p==='processing'?'Processing…':p==='starting'?'Opening mic…':'● PTT';
  $('clearance').disabled=busy;$('command').querySelector('button').disabled=busy;
  $('diagnosticsBlock').hidden=!$('diag').checked;
  $('radarRadio').textContent='Radio '+Sim.central.frequency+' · '+(recording?'TX':Radio.busy?'RX':p==='processing'?'PROCESSING':preparing||p==='preparing'?'LOADING':local&&!LocalASR.ready?'NOT READY':'CLEAR')+' · PTT '+($('pttKey').value==='Space'?'Space':$('pttKey').value==='KeyV'?'V':'off');
@@ -97,7 +98,8 @@ function startTransmission(){
  Radio.listen({lang:$('recognitionLang').value,continuous:true,local,quality:localQuality,hints:local?vocabulary():[],result:c=>{if(g===generation)pending=c;},preview:t=>{if(g===generation)$('heard').textContent=t;},status:t=>{if(g===generation)status.textContent=t;},end:info=>{if(g!==generation)return;controls();if(pending){const c=pending;pending=null;handleVoice(c);}else if(!info.failed){status.textContent='No final speech recognised — try again';log('RECOGNITION','No final transcript received','error');}else log('RECOGNITION',status.textContent,'error');}});controls();
 }
 function stopTransmission(){if(whisper()){const wasStarting=LocalASR.phase==='starting';LocalASR.stop();if(wasStarting){status.textContent='Microphone opening cancelled; hold PTT until microphone active.';controls();}}else if(Radio.listening){status.textContent='Finishing transmission…';Radio.stop();controls();}}
-ptt.onclick=()=>{if(keyHeld)return;if(Radio.listening||LocalASR.phase==='recording')stopTransmission();else startTransmission();};
+function togglePTT(){if(keyHeld)return;if(Radio.listening||LocalASR.phase==='recording')stopTransmission();else startTransmission();}
+ptt.onclick=radarPtt.onclick=togglePTT;
 // Reserve the configured PTT key before checking repeat or radio availability.
 // Keep text entry and native select controls usable; a focused button must not steal PTT.
 const typingTarget=e=>!!e.target?.closest?.('textarea,select,input[type=checkbox],input[type=radio],input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),[contenteditable]:not([contenteditable="false"])');
