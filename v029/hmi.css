@@ -35,3 +35,7 @@ aside .bar{gap:4px;margin:4px 0}
 #radarScope:fullscreen #radar,#radarScope.radar-expanded #radar{max-height:none}
 @media(max-width:850px) and (orientation:portrait){body{height:auto;min-height:100dvh;overflow:auto}main#workstation{grid-template-columns:1fr;overflow:visible}#radarScope{height:65dvh;min-height:390px}main#workstation aside{overflow:visible}#radarScope.radar-expanded,#radarScope:fullscreen{height:100dvh;min-height:0}}
 @media(max-height:500px) and (orientation:landscape){main#workstation{grid-template-columns:minmax(0,1fr) minmax(230px,290px)}.scope-bottom{display:flex;font-size:9px}.radar-tools{gap:3px 6px}.tool-group button,.tool-group select{min-height:25px;padding:2px 4px}#radar{max-height:none}}
+
+#radar:focus{outline:none}
+.radar-ptt{font:12px system-ui;min-height:27px;padding:3px 12px;background:#234657;border-color:#587986;white-space:nowrap}
+.radar-ptt[aria-pressed=true]:not(.ptt){background:#923d32;border-color:#e8a08f}
