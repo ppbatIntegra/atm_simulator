@@ -1,0 +1,418 @@
+{
+  "name": "Central en-route",
+  "bounds": [
+    200,
+    130
+  ],
+  "central": "CENTRAL",
+  "floor": 245,
+  "ceiling": 460,
+  "sectors": [
+    {
+      "id": "CENTRAL",
+      "name": "Central Control",
+      "frequency": "132.450",
+      "polygon": [
+        [
+          55,
+          35
+        ],
+        [
+          145,
+          35
+        ],
+        [
+          145,
+          95
+        ],
+        [
+          55,
+          95
+        ]
+      ],
+      "label": [
+        100,
+        62
+      ]
+    },
+    {
+      "id": "NORTH",
+      "name": "North Control",
+      "frequency": "128.350",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          200,
+          0
+        ],
+        [
+          145,
+          35
+        ],
+        [
+          55,
+          35
+        ]
+      ],
+      "label": [
+        100,
+        8
+      ]
+    },
+    {
+      "id": "EAST",
+      "name": "East Control",
+      "frequency": "134.650",
+      "polygon": [
+        [
+          200,
+          0
+        ],
+        [
+          200,
+          130
+        ],
+        [
+          145,
+          95
+        ],
+        [
+          145,
+          35
+        ]
+      ],
+      "label": [
+        174,
+        15
+      ]
+    },
+    {
+      "id": "SOUTH",
+      "name": "South Control",
+      "frequency": "127.800",
+      "polygon": [
+        [
+          0,
+          130
+        ],
+        [
+          200,
+          130
+        ],
+        [
+          145,
+          95
+        ],
+        [
+          55,
+          95
+        ]
+      ],
+      "label": [
+        100,
+        122
+      ]
+    },
+    {
+      "id": "WEST",
+      "name": "West Control",
+      "frequency": "125.250",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          55,
+          35
+        ],
+        [
+          55,
+          95
+        ],
+        [
+          0,
+          130
+        ]
+      ],
+      "label": [
+        24,
+        15
+      ]
+    }
+  ],
+  "fixes": {
+    "ALFA": [
+      55,
+      48
+    ],
+    "BRAVO": [
+      145,
+      48
+    ],
+    "CHARLIE": [
+      145,
+      82
+    ],
+    "DELTA": [
+      55,
+      82
+    ],
+    "ECHO": [
+      100,
+      65
+    ],
+    "FOXTROT": [
+      85,
+      35
+    ],
+    "GOLF": [
+      85,
+      95
+    ],
+    "HOTEL": [
+      120,
+      35
+    ],
+    "INDIA": [
+      120,
+      95
+    ],
+    "JULIET": [
+      55,
+      65
+    ],
+    "KILO": [
+      145,
+      65
+    ]
+  },
+  "routes": {
+    "WE": [
+      "ALFA",
+      "BRAVO",
+      [
+        201,
+        48
+      ]
+    ],
+    "EW": [
+      "CHARLIE",
+      "DELTA",
+      [
+        -1,
+        82
+      ]
+    ],
+    "NS": [
+      "FOXTROT",
+      "GOLF",
+      [
+        85,
+        131
+      ]
+    ],
+    "SN": [
+      "INDIA",
+      "HOTEL",
+      [
+        120,
+        -1
+      ]
+    ],
+    "WSE": [
+      "JULIET",
+      "ECHO",
+      "CHARLIE",
+      [
+        201,
+        82
+      ]
+    ],
+    "ENW": [
+      "KILO",
+      "ECHO",
+      "ALFA",
+      [
+        -1,
+        48
+      ]
+    ]
+  },
+  "traffic": [
+    {
+      "id": "DLH123",
+      "telephony": "Lufthansa",
+      "type": "A320",
+      "fl": 330,
+      "ias": 280,
+      "gs": 430,
+      "route": "WE",
+      "position": [
+        74,
+        48
+      ],
+      "at": 0,
+      "assumed": true
+    },
+    {
+      "id": "KLM456",
+      "telephony": "KLM",
+      "type": "B738",
+      "fl": 340,
+      "ias": 270,
+      "gs": 420,
+      "route": "NS",
+      "position": [
+        85,
+        46
+      ],
+      "at": 0,
+      "assumed": true
+    },
+    {
+      "id": "BAW789",
+      "telephony": "Speedbird",
+      "type": "A319",
+      "fl": 350,
+      "ias": 290,
+      "gs": 440,
+      "route": "EW",
+      "position": [
+        70,
+        82
+      ],
+      "at": 0,
+      "assumed": true
+    },
+    {
+      "id": "AFR218",
+      "telephony": "Air France",
+      "type": "A320",
+      "fl": 340,
+      "ias": 280,
+      "gs": 430,
+      "route": "WE",
+      "position": [
+        40,
+        48
+      ],
+      "at": 0
+    },
+    {
+      "id": "SAS524",
+      "telephony": "Scandinavian",
+      "type": "A320",
+      "fl": 360,
+      "ias": 270,
+      "gs": 430,
+      "route": "SN",
+      "position": [
+        120,
+        110
+      ],
+      "at": 25
+    },
+    {
+      "id": "THY382",
+      "telephony": "Turkish",
+      "type": "B738",
+      "fl": 320,
+      "ias": 280,
+      "gs": 440,
+      "route": "ENW",
+      "position": [
+        160,
+        65
+      ],
+      "at": 55
+    },
+    {
+      "id": "IBE615",
+      "telephony": "Iberia",
+      "type": "A320",
+      "fl": 330,
+      "ias": 270,
+      "gs": 420,
+      "route": "NS",
+      "position": [
+        85,
+        20
+      ],
+      "at": 120
+    },
+    {
+      "id": "AUA247",
+      "telephony": "Austrian",
+      "type": "A320",
+      "fl": 350,
+      "ias": 280,
+      "gs": 435,
+      "route": "WSE",
+      "position": [
+        40,
+        65
+      ],
+      "at": 180
+    },
+    {
+      "id": "SWR803",
+      "telephony": "Swiss",
+      "type": "A220",
+      "fl": 340,
+      "ias": 275,
+      "gs": 425,
+      "route": "EW",
+      "position": [
+        160,
+        82
+      ],
+      "at": 260
+    },
+    {
+      "id": "FIN392",
+      "telephony": "Finnair",
+      "type": "A321",
+      "fl": 360,
+      "ias": 285,
+      "gs": 440,
+      "route": "SN",
+      "position": [
+        120,
+        110
+      ],
+      "at": 340
+    },
+    {
+      "id": "LOT526",
+      "telephony": "LOT",
+      "type": "E195",
+      "fl": 320,
+      "ias": 265,
+      "gs": 410,
+      "route": "WE",
+      "position": [
+        40,
+        48
+      ],
+      "at": 420
+    },
+    {
+      "id": "TAP731",
+      "telephony": "Air Portugal",
+      "type": "A321",
+      "fl": 350,
+      "ias": 280,
+      "gs": 435,
+      "route": "ENW",
+      "position": [
+        160,
+        65
+      ],
+      "at": 500
+    }
+  ]
+}
