@@ -61,8 +61,8 @@ window.RadarHMI=(()=>{
     if(p.fixes)for(const [name,q] of Object.entries(sim.fixes)){const [x,y]=P(q);el('path',{d:'M'+x+' '+(y-5)+'l-5 10h10z',stroke:'#7899a1',fill:'none','stroke-width':1,'pointer-events':'none'});text(x+7,y-5,name,'#91aeb5',10);}
     if(selected&&!aircraft(selected))selected=null;
     ui.onSelect?.(selected);
-    const sel=aircraft(selected);
-    if(sel){poly(plan(sel).map(P),'#86cce9',{'stroke-width':1.4,'stroke-dasharray':'7 5','pointer-events':'none'});if(sel.nav!=='route')poly(cleared(sel).map(P),'#e2d59a',{'stroke-width':1.4,'pointer-events':'none'});}
+    const sel=aircraft(selected),displaySel=sel?(ui.displayAircraft?.(sel)||sel):null;
+    if(displaySel){poly(plan(displaySel).map(P),'#86cce9',{'stroke-width':1.4,'stroke-dasharray':'7 5','pointer-events':'none'});if(displaySel.nav!=='route')poly(cleared(displaySel).map(P),'#e2d59a',{'stroke-width':1.4,'pointer-events':'none'});}
     const bad=new Set(sim.conflicts().flat());
     for(const a of active().sort((a,b)=>Number(a.id===selected)-Number(b.id===selected))){
      const [x,y]=P([a.x,a.y]),c=bad.has(a.id)?'#ff986c':colour({...a,manualPending:sim.manualControl&&!sim.assumed(a)}),r=a.h*Math.PI/180;
@@ -72,8 +72,9 @@ window.RadarHMI=(()=>{
      el('path',{d:'M'+x+' '+(y-4)+'l4 4 -4 4 -4 -4z',fill:c,'pointer-events':'none'});
      el('circle',{cx:x,cy:y,r:10,fill:'transparent','data-aircraft':a.id,'data-part':'symbol',cursor:'pointer'});
      const off=offsets.get(a.id)||[x>width-145?-128:15,y<48?18:-18];
-     const tx=x+off[0],ty=y+off[1],e=sim.nextExit(a),sector=a.radio==='transferred'?a.transferTo:a.entered&&a.sector!==sim.central.id?a.sector:e?.sector;
-     const exit=[...a.remaining].reverse().find(k=>typeof k==='string')||[...sim.config.routes[a.route]].reverse().find(k=>typeof k==='string')||'—';
+     const display=ui.displayAircraft?.(a)||a;
+     const tx=x+off[0],ty=y+off[1],e=sim.nextExit(display),sector=a.radio==='transferred'?a.transferTo:a.entered&&a.sector!==sim.central.id?a.sector:e?.sector;
+     const exit=[...display.remaining].reverse().find(k=>typeof k==='string')||[...sim.config.routes[a.route]].reverse().find(k=>typeof k==='string')||'—';
      const trend=a.tfl>Math.round(a.fl)?'↑':a.tfl<Math.round(a.fl)?'↓':'=';
      const entry=!a.entered&&!a.background&&sim.settings?sim.config.routes[a.route][0]+' > ':'';
      const lines=[a.id+' '+a.type,Math.round(a.fl)+' '+trend+' '+a.tfl+'  '+speedLabel(a),(a.background?'EXT / '+(a.sector||'—'):entry+exit+' / '+(sector||'—'))+(a.radio==='transferred'?(a.released?' XFR':' REL?'):a.radio==='transferring'?' XFR?':sim.manualControl&&sim.canAssume(a)?' ASM?':'')];
@@ -86,7 +87,7 @@ window.RadarHMI=(()=>{
     if(ends.some(e=>!endpoint(e))){ends=[];sync();}
     for(const e of ends){const [x,y]=P(endpoint(e));el('circle',{cx:x,cy:y,r:6,fill:'none',stroke:'#f5d477','stroke-width':1.5,'pointer-events':'none'});}
     if(ends.length===2){const a=endpoint(ends[0]),b=endpoint(ends[1]),m=measure(a,b),pa=P(a),pb=P(b);line(pa,pb,'#f5d477',{'stroke-width':1.5,'stroke-dasharray':'4 3','pointer-events':'none'});const x=(pa[0]+pb[0])/2,y=(pa[1]+pb[1])/2;el('rect',{x:x-69,y:y-21,width:138,height:18,rx:2,fill:'#08191f','pointer-events':'none'});text(x,y-8,m.nm.toFixed(1)+' NM / '+(m.nm<.001?'—':heading(m.bearing)+'°'),'#f5d477',12,svg,{'text-anchor':'middle'});$('measurement').textContent=m.nm.toFixed(1)+' NM · '+(m.nm<.001?'—':heading(m.bearing)+'° true');}else $('measurement').textContent='';
-    if(sel){const e=sim.nextExit(sel);$('selectedInfo').textContent=sel.id+' '+sel.type+' · FL'+Math.round(sel.fl)+' → '+sel.tfl+' · HDG '+heading(sel.h)+' · IAS '+Math.round(sel.ias)+' kt · '+(sel.nav==='route'?'ROUTE':sel.nav==='direct'?'DIRECT '+sel.fix:'VECTOR')+' · '+(sel.background?'EXTERNAL / '+(sel.sector||'—'):e?.sector||sel.transferTo||'—')+(e?' '+Math.round(e.distance)+' NM':'');}else $('selectedInfo').textContent='Select an aircraft to show its remaining route.';
+    if(sel){const e=sim.nextExit(displaySel);$('selectedInfo').textContent=sel.id+' '+sel.type+' · FL'+Math.round(sel.fl)+' → '+sel.tfl+' · HDG '+heading(sel.h)+' · IAS '+Math.round(sel.ias)+' kt · '+(displaySel.nav==='route'?'ROUTE':displaySel.nav==='direct'?'DIRECT '+displaySel.fix:'VECTOR '+heading(displaySel.th))+' · '+(sel.background?'EXTERNAL / '+(sel.sector||'—'):e?.sector||sel.transferTo||'—')+(e?' '+Math.round(e.distance)+' NM':'');}else $('selectedInfo').textContent='Select an aircraft to show its remaining route.';
     // Fixed screen scale bar and north indicator.
     const nm=[10,5,2,1].find(n=>n*C.scale<=Math.min(140,width-45))||1,d=nm*C.scale;line([15,height-18],[15+d,height-18],'#9bbdcc',{'stroke-width':1.5,'pointer-events':'none'});line([15,height-22],[15,height-14],'#9bbdcc');line([15+d,height-22],[15+d,height-14],'#9bbdcc');text(15,height-26,nm+' NM','#9bbdcc',10);text(width-27,19,'N ↑','#9bbdcc',12);
    }finally{rendering=false;}
