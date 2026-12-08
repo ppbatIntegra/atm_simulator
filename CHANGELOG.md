@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.9 (labels and lists working position; not promoted)
+- Add third selectable working position with compact inbound/assumed/outbound lists, interactive radar label fields and a shared flight-data editor. Manual recording changes displayed CFL/IAS/navigation only; automatic recording follows actual clearance targets. Notes editable in both, control workflow independent. Shared store/lifecycle, synchronized selection and expanded radar+lists.
+- 29 mocked app/radar interaction checks passed; actual Chrome rendering/focus and usability unverified. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.8 (Vueling recognition; not promoted)
 - Extend Vueling candidate transcript aliases from four to 44; preserve exact flight-number matching, unique addressing and frequency eligibility. No speech model or generator change.
 - 94 parser/regression checks passed; live microphone effectiveness unverified. Frozen v0.2.10.9 /latest/ unchanged.
