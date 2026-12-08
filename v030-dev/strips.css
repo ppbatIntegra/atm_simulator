@@ -1,0 +1,24 @@
+/* Optional flight-strip workstation, development preview */
+[hidden]{display:none!important}
+#workstation.strip-position{grid-template-columns:minmax(0,1fr) minmax(340px,440px)}
+#workstation.strip-position aside .traffic{order:-1}
+#stripPanel{margin-top:8px}
+.strip-rack{margin:8px 0 12px}
+.strip-rack-title{font:600 12px system-ui;color:#b9dbe8;letter-spacing:.04em;margin:5px 0}
+.strip-rack-body{display:grid;gap:6px}
+.flight-strip{background:#e8eef0;color:#142d37;border:1px solid #91aab6;border-left:5px solid #8098a4;border-radius:3px;padding:7px;min-width:0}
+.strip-rack:nth-child(2) .flight-strip{background:#e7f2e7;border-left-color:#76a74d}
+.strip-rack:nth-child(3) .flight-strip{background:#d7e0e4;border-left-color:#647a85}
+.flight-strip.strip-selected{outline:2px solid #76c5f5;outline-offset:1px}
+.strip-top,.strip-actions{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.strip-pick{background:transparent!important;color:#163b50!important;border:0!important;padding:0!important;font:700 14px ui-monospace,Menlo,monospace!important;min-height:22px!important;text-align:left}
+.strip-status{font-size:10px;font-weight:700;letter-spacing:.03em;text-align:right}
+.strip-details{font:11px ui-monospace,Menlo,monospace;margin:5px 0;overflow-wrap:anywhere}
+.strip-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}
+.strip-data label{display:grid;gap:2px;font:10px system-ui;color:#385663;min-width:0}
+.strip-data input{background:#fff;color:#142d37;border:1px solid #91aab6;border-radius:2px;font:600 13px ui-monospace,Menlo,monospace;min-height:25px!important;padding:3px 4px!important;width:100%;min-width:0;box-sizing:border-box}
+.strip-data input[readonly]{background:transparent;border-color:transparent;border-bottom-color:#b1c2ca;cursor:default}
+.strip-nav,.strip-note{grid-column:span 2}
+.strip-actions{justify-content:flex-end;margin-top:4px}
+.strip-actions button{background:#dbe8ec;color:#193e51;border:1px solid #9ab0ba;min-height:25px!important;font-size:11px!important}
+@media(max-width:850px) and (orientation:portrait){#workstation.strip-position{grid-template-columns:1fr}}
