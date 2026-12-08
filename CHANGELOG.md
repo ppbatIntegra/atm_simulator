@@ -1,4 +1,8 @@
 # Changelog
+## v0.3.0-dev.2 (compact flight strips; not promoted)
+- Compact three-row strips; keep inbound, assumed and outbound racks simultaneously visible with independent scrolling, weighted sizing and empty states. Hide unavailable electronic action buttons.
+- Keep radio PTT, frequency, status and typed command accessible; settings, instructions, diagnostics and communications log expand on demand. Compact secondary screen controls on shorter landscape displays.
+- 16 mocked layout/state checks passed; actual Chrome rendering and small-screen usability pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.1 (separate development preview; not promoted)
 - Basic and optional flight-strip positions; automatic/manual recording independently selectable from assumption/release. Labels-and-lists reserved for later.
 - Grouped strips with live identity/entry/exit/status/actual level/approximate ETA, independent recorded CFL/IAS/navigation and notes, selection and guarded electronic actions. No strip entry issues a clearance. Statistics include mode and edit count.
