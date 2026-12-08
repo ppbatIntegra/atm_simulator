@@ -17,7 +17,7 @@ window.FlightStrips=(()=>{
   if(r.nav==='ROUTE'||r.directReached&&r.directOnRoute){while(r.remaining.length&&passed(p,q,point(r.remaining[0])))r.remaining.shift();}
   r.observed=q;
  }
- function displayAircraft(a){if(mode!=='manual'||a.background||a.out)return a;const r=ensure(a);const view={...a,remaining:[...r.remaining],nav:'route',fix:null};
+ function displayAircraft(a){if(mode!=='manual'||a.background||a.out)return a;const r=ensure(a);const view={...a,tfl:Number(r.cfl),tias:Number(r.ias),remaining:[...r.remaining],nav:'route',fix:null};
   if(r.nav.startsWith('DCT ')){if(!r.directReached){view.nav='direct';view.fix=r.nav.slice(4);view.th=r.course;}else if(!r.directOnRoute||!r.remaining.length){view.nav='heading';view.th=r.course;}}
   else if(r.nav!=='ROUTE'){view.nav='heading';view.th=Number(r.nav);}
   return view;
