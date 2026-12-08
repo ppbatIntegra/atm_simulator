@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.5 — flight strips preview
+# ATM Sandbox v0.3.0-dev.6 — flight strips preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -27,3 +27,6 @@ In manual strip-recording mode, the selected radar route overlay, navigation des
 
 ## dev.5 — recorded CFL and assigned IAS
 Manual strip mode now sources displayed cleared flight level and assigned IAS from the committed strip record, in addition to recorded navigation. Actual flight level, actual IAS, heading, ground track, speed vector, separation checks and aircraft dynamics continue to use actual simulated state. The label's level arrow compares the displayed CFL with the observed rounded flight level; it is not an independent vertical-rate indication. Both strip modes display I for current IAS and S for assigned IAS, and the selected-aircraft information explicitly identifies assigned IAS. Automatic mode follows the aircraft target immediately; Basic retains its previous label format. A manual entry never changes the aircraft clearance. Invalid drafts do not update the display. Valid commits redraw immediately. 26 model and mocked SVG checks passed, covering actual spoken-command processing, independent recording, observed flight-state updates, invalid values, automatic/basic modes and reset. Actual Chrome visual and microphone verification pending; frozen baseline unchanged.
+
+## dev.6 — outbound strip removal
+A strip disappears after successful communications transfer, release and physical exit from Central to the coordinated sector, in either recording/control workflow. Released aircraft still inside Central remain in the outbound rack until exit. Incomplete handovers or exits to the wrong sector retain their strips; late release to the correct sector removes the strip immediately. The aircraft remains visible on radar until display exit, and its recorded display data are retained until then. Basic sidebar and frozen baseline unchanged. 30 model/mock UI checks passed, including actual boundary crossings and late release. Live browser verification pending.
