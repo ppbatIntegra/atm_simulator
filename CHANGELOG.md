@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.8 (Vueling recognition; not promoted)
+- Extend Vueling candidate transcript aliases from four to 44; preserve exact flight-number matching, unique addressing and frequency eligibility. No speech model or generator change.
+- 94 parser/regression checks passed; live microphone effectiveness unverified. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.7 (expand radar with strips; not promoted)
 - Expand the full working position in flight-strip mode, preserving all racks and radio sidebar; keep Basic radar-only expansion. Native fullscreen and fallback supported; existing exercise state retained.
 - 19 mocked fullscreen/integration checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
