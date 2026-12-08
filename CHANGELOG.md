@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.11 (pilot speech rate; not promoted)
+- Increase all pilot synthesis rates by 15%, retaining voice profiles, pitch and radio/recognition behavior. Use a development-only speech module.
+- 20 mocked synthesis checks passed; live intelligibility unverified. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.10 (CFL/IAS wheel selectors; not promoted)
 - Add compact scroll/arrow controls to recorded CFL and assigned IAS fields in strips and the radar-label/list editor. 10-FL and 10-kt increments, precise typing retained, existing range limits, immediate recorded-data commits only. Focus required for mouse/trackpad scrolling; automatic mode read-only.
 - 32 programmatic/mock interaction checks passed. Actual browser rendering and mouse/trackpad usability pending. Frozen v0.2.10.9 /latest/ unchanged.
