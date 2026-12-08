@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.7 (expand radar with strips; not promoted)
+- Expand the full working position in flight-strip mode, preserving all racks and radio sidebar; keep Basic radar-only expansion. Native fullscreen and fallback supported; existing exercise state retained.
+- 19 mocked fullscreen/integration checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.6 (outbound strip lifecycle; not promoted)
 - Remove completed released outbound strips at physical exit to coordinated sector, or immediately upon late release outside Central. Keep incomplete handover strips, radar tracks and recorded display data until appropriate exit. Basic unchanged.
 - 30 model/mock UI checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
