@@ -59,7 +59,7 @@ window.RadarHMI=(()=>{
     }
     if(p.routes)for(const [id,route] of Object.entries(sim.config.routes))if(!id.startsWith('BG_'))poly(route.map(point).filter(Boolean).map(P),'#49636e',{'stroke-dasharray':'5 5','pointer-events':'none'});
     if(p.fixes)for(const [name,q] of Object.entries(sim.fixes)){const [x,y]=P(q);el('path',{d:'M'+x+' '+(y-5)+'l-5 10h10z',stroke:'#7899a1',fill:'none','stroke-width':1,'pointer-events':'none'});text(x+7,y-5,name,'#91aeb5',10);}
-    if(selected&&!aircraft(selected))selected=null;
+    if(selected&&!aircraft(selected))selected=null;if(menuId&&!aircraft(menuId))closeMenu();else if(menuId){const a=aircraft(menuId);$('menuAssume').disabled=!sim.canAssume(a);$('menuRelease').disabled=!sim.canRelease(a);}
     ui.onSelect?.(selected);
     const sel=aircraft(selected),displaySel=sel?(ui.displayAircraft?.(sel)||sel):null;
     if(displaySel){poly(plan(displaySel).map(P),'#86cce9',{'stroke-width':1.4,'stroke-dasharray':'7 5','pointer-events':'none'});if(displaySel.nav!=='route')poly(cleared(displaySel).map(P),'#e2d59a',{'stroke-width':1.4,'pointer-events':'none'});}
@@ -106,7 +106,7 @@ window.RadarHMI=(()=>{
    if(drag.id&&drag.part==='label'){offsets.set(drag.id,[drag.off[0]+dx,drag.off[1]+dy]);if(!mode)selected=drag.id;}else if(mode)return;else if(!drag.id){const sc=cam().scale;center=[drag.center[0]-dx/sc,drag.center[1]-dy/sc];}draw();});
   svg.addEventListener('pointerup',e=>finish(e));svg.addEventListener('pointercancel',e=>finish(e,true));svg.addEventListener('lostpointercapture',e=>finish(e,true));
   svg.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1),-300,300)*.002),pos(e));},{passive:false});
-  function closeMenu(){menuId=null;menu.hidden=true;ui.onCloseMenu?.();}
+  function closeMenu(){if(menuId&&menu.contains?.(document.activeElement))document.activeElement?.blur?.();menuId=null;menu.hidden=true;ui.onCloseMenu?.();}
   function openMenu(e,id,field){const a=aircraft(id);if(!a||a.background||(!sim.manualControl&&!ui.canEditData?.(a)))return;e?.preventDefault?.();focusRadar();selected=id;menuId=id;$('menuCallsign').textContent=id;const assume=sim.canAssume(a),release=sim.canRelease(a);$('menuAssume').disabled=!assume;$('menuRelease').disabled=!release;$('menuAssume').hidden=!sim.manualControl;$('menuRelease').hidden=!sim.manualControl;$('menuHint').textContent=assume?'Establish identification separately by radio.':release?'Frequency readback completed; release electronically.':ui.canEditData?.(a)?'Record flight data; entries do not issue clearances.':'No electronic action available in this state.';menu.hidden=false;ui.onOpenMenu?.(a,field);const rect=scope.getBoundingClientRect();menu.style.left=Math.max(4,Math.min((e?.clientX??rect.right)-rect.left,rect.width-menu.offsetWidth-4))+'px';menu.style.top=Math.max(4,Math.min((e?.clientY??rect.top+60)-rect.top,rect.height-menu.offsetHeight-4))+'px';draw();}
   svg.addEventListener('contextmenu',e=>{const node=e.target.closest?.('[data-aircraft]'),a=aircraft(node?.getAttribute('data-aircraft'));if(node&&(sim.manualControl||ui.canEditData?.(a)))openMenu(e,a?.id);});
   document.addEventListener('pointerdown',e=>{if(menuId&&!e.target.closest?.('#aircraftMenu'))closeMenu();});
