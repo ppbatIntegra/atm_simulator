@@ -1,6 +1,6 @@
 'use strict';
 window.Radio=(()=>{
-let ctx=null,busy=false,recognition=null,mode='vhf',activeUtterance=null,finishActive=null;
+let ctx=null,busy=false,recognition=null,mode='vhf',speechRate=115,activeUtterance=null,finishActive=null;
 function session(type){try{if(navigator.audioSession)navigator.audioSession.type=type;}catch{}}
 const profiles={DLH123:{lang:'de-DE',rate:.91,pitch:.87},KLM456:{lang:'nl-NL',rate:.99,pitch:1.04},BAW789:{lang:'en-GB',rate:.94,pitch:.93}};
 function init(){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});}catch{}}
@@ -13,7 +13,7 @@ function speak(text,aircraft,done=()=>{}){
  session('playback');init();busy=true;
  const p=profiles[aircraft?.id]||{lang:'en-GB',rate:.95,pitch:1};
  const u=new SpeechSynthesisUtterance(Phraseology.voice(text));activeUtterance=u;
- const v=chooseVoice(p);if(v)u.voice=v;u.lang=v?.lang||'en-GB';u.rate=p.rate*1.15;u.pitch=p.pitch;u.volume=1;
+ const v=chooseVoice(p);if(v)u.voice=v;u.lang=v?.lang||'en-GB';u.rate=p.rate*speechRate/100;u.pitch=p.pitch;u.volume=1;
  const volume=mode==='clean'?0:mode==='degraded'?.032:.014;
  let timer=null,watchdog=null,ended=false,started=false;
  const finish=(error=null)=>{if(ended)return;ended=true;clearTimeout(timer);clearTimeout(watchdog);if(started&&!error)hiss(.09,volume*2);activeUtterance=null;finishActive=null;busy=false;done(error);};
@@ -61,5 +61,5 @@ async function prepareLocal(lang,status){
  const quality=c.quality||null;status('ATC mode ready ('+(quality||'default')+'). '+summary);return {quality};}catch(e){status('Language pack setup: '+e.message);}}
  status('No usable local '+lang+' pack. '+summary+'. Standard mode remains available.');return null;
 }
-return {init,speak,listen,prepareLocal,stop(){recognition?.stop();},cancel(){recognition?.abort();finishActive?.('Cancelled');window.speechSynthesis?.cancel();},get busy(){return busy},get listening(){return !!recognition},setMode(m){mode=m;},supported:!!(window.SpeechRecognition||window.webkitSpeechRecognition)};
+return {init,speak,listen,prepareLocal,stop(){recognition?.stop();},cancel(){recognition?.abort();finishActive?.('Cancelled');window.speechSynthesis?.cancel();},get busy(){return busy},get listening(){return !!recognition},setMode(m){mode=m;},get speechRate(){return speechRate},setSpeechRate(percent){const n=Number(percent);if(Number.isFinite(n))speechRate=Math.min(150,Math.max(80,Math.round(n/5)*5));return speechRate;},supported:!!(window.SpeechRecognition||window.webkitSpeechRecognition)};
 })();
