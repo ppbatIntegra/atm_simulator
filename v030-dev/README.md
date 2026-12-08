@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.1 — flight strips preview
+# ATM Sandbox v0.3.0-dev.2 — flight strips preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -15,3 +15,6 @@ Choose Basic or Flight strips in the header before starting or issuing the first
 
 ## Verification and limitations
 17 model checks and 19 mocked application/DOM checks passed, covering automatic updates, independent manual recording, rejected invalid entries, selection, grouping, reset, config and preset retention. Real Chrome rendering, usability, microphone, cross-platform tests and print verification are outstanding. Strip layout, fields, ordering and editing interactions are an initial proposal, subject to owner feedback. The third position and advanced electronic data functions remain planned.
+
+## dev.2 — compact three-rack layout
+All three racks remain in the fixed-height strip sidebar, including empty racks. Each occupied rack scrolls independently; available space is allocated by the square root of its strip count, with minimum heights and compact empty racks. Strips use three compact rows: identity/status/actions, route and level data, and recorded CFL/IAS/navigation/note fields. Only currently available electronic actions appear. Radio PTT, frequency, status and typed clearance remain available below the racks; radio settings, diagnostics, supported commands and communications log expand on demand. On smaller landscape screens, secondary controls and status text are reduced; the portrait layout stacks radar and racks. This is a provisional layout: not all strips can fit simultaneously at high occupancy, and actual small-screen rendering remains unverified. 16 additional mocked layout/state checks passed. The baseline permanent link is unchanged.
