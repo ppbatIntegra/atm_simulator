@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.2 — flight strips preview
+# ATM Sandbox v0.3.0-dev.3 — flight strips preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -18,3 +18,6 @@ Choose Basic or Flight strips in the header before starting or issuing the first
 
 ## dev.2 — compact three-rack layout
 All three racks remain in the fixed-height strip sidebar, including empty racks. Each occupied rack scrolls independently; available space is allocated by the square root of its strip count, with minimum heights and compact empty racks. Strips use three compact rows: identity/status/actions, route and level data, and recorded CFL/IAS/navigation/note fields. Only currently available electronic actions appear. Radio PTT, frequency, status and typed clearance remain available below the racks; radio settings, diagnostics, supported commands and communications log expand on demand. On smaller landscape screens, secondary controls and status text are reduced; the portrait layout stacks radar and racks. This is a provisional layout: not all strips can fit simultaneously at high occupancy, and actual small-screen rendering remains unverified. 16 additional mocked layout/state checks passed. The baseline permanent link is unchanged.
+
+## dev.3 — direct routing recording
+Manual navigation recording accepts a known waypoint alone (BRAVO), DCT BRAVO, DIRECT BRAVO, DIRECT TO BRAVO or PROCEED DIRECT BRAVO, irrespective of case and extra spaces. It stores the canonical DCT FIX form. Heading inputs accept 1–360 and normalize to three digits; ROUTE or RESUME restores route recording. Invalid entries are retained visibly as unsaved drafts with explanatory feedback; Escape cancels the edit and restores the last accepted value. Enter or leaving the field commits a valid edit. Automatic recording continues to reflect the actual navigation target. Manual recording never issues a clearance. 37 programmatic and mocked UI checks passed, including direct clearance through the actual dialogue/model, validation, redraw persistence and baseline pointer verification. Actual Chrome keyboard and display verification pending.
