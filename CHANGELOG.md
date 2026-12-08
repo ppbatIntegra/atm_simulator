@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.6 (outbound strip lifecycle; not promoted)
+- Remove completed released outbound strips at physical exit to coordinated sector, or immediately upon late release outside Central. Keep incomplete handover strips, radar tracks and recorded display data until appropriate exit. Basic unchanged.
+- 30 model/mock UI checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.5 (manual flight data drives radar levels and assigned speeds; not promoted)
 - Use recorded CFL and assigned IAS in manual strip mode; preserve actual observed level, IAS, vectors and separation checks. Add explicit I (actual IAS) and S (assigned IAS) to both strip modes; Basic presentation unchanged. Level arrow compares observed level with displayed CFL. Invalid drafts never alter the display or aircraft.
 - 26 model and mocked SVG checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
