@@ -85,3 +85,16 @@ main#workstation.strip-position:fullscreen aside,main#workstation.strip-position
 #listEditFeedback{grid-column:span 2;color:#ffad80;font-size:11px;margin:0}
 #listEditFeedback:empty{display:none}
 .list-position .aircraft-menu{width:230px;max-width:230px;max-height:calc(100% - 8px);overflow:auto}
+
+/* Compact wheel selectors: preserve the strip height, retain precise entry. */
+.strip-data{grid-template-columns:52px 52px minmax(65px,1fr) minmax(40px,1.1fr)}
+.value-wheel{display:flex;align-items:stretch;min-width:0;gap:1px;width:100%}
+.value-wheel .wheel-input{flex:1 1 0;min-width:0;width:0!important;cursor:ns-resize;text-align:center;padding-left:1px!important;padding-right:1px!important}
+.value-wheel .wheel-input[readonly]{cursor:default}
+.wheel-arrows{display:flex;flex-direction:column;justify-content:stretch;flex:none;width:12px;gap:0}
+.value-wheel .wheel-arrow{flex:1 1 0;min-height:0!important;height:auto!important;padding:0!important;border:1px solid #91aab6;border-radius:2px;line-height:8px;font-size:10px!important;background:#dbe8ec;color:#193e51;text-align:center}
+.value-wheel .wheel-arrow:hover{background:#b4d5e7}
+.value-wheel:has(.wheel-input[readonly]) .wheel-arrows{display:none}
+#listEditor .wheel-arrows{width:20px}
+#listEditor .wheel-arrow{background:#243d48;color:#dfebec;border-color:#496572;line-height:10px}
+#listEditor .wheel-arrow:hover{background:#365769}
