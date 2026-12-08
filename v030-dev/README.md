@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.7 — flight strips preview
+# ATM Sandbox v0.3.0-dev.8 — flight strips preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -33,3 +33,6 @@ A strip disappears after successful communications transfer, release and physica
 
 ## dev.7 — expand the complete strip workstation
 Expand radar now expands the full radar and sidebar together when Flight strips is selected, preserving all three racks, radio controls and strip editing in either recording workflow. Basic still expands only the radar. Native fullscreen and fixed-position fallback use the same target; Exit expanded restores the normal layout, and Escape exits the fallback. No exercise state is reset. Header configuration, start/pause, and statistics controls remain outside the expanded view as before. Narrow portrait view stacks the radar and sidebar; actual small-screen fit and browser fullscreen behavior remain unverified. 19 mocked fullscreen/layout integration checks passed. Frozen baseline unchanged.
+
+## dev.8 — Vueling recognition
+Extend VLG's explicit candidate transcript aliases from four to 44, including Bueling, Viewling, Wheeling, Fueling and Fuelling. Exact three-digit flight identifier, unique-address and frequency eligibility checks remain. No fuzzy number repair or changes to the speech model, traffic generator or frozen baseline. 94 parser/regression checks passed using all 34 operators with the same flight number. These are anticipated transcript variants; actual failed microphone transcripts were not supplied and live recognition improvement remains unverified. Victor Lima Golf plus the flight number remains an alternative simulator input.
