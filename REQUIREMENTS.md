@@ -18,4 +18,10 @@ Agreed development baseline: desktop-first, zero-recurring-cost ATC part-task si
 
 Architecture preference: browser-native where adequate; browser workers and WebGPU/WASM next; Chrome extension only if it provides demonstrated benefits; portable user-level backend if necessary. Managed browser policies may still restrict microphone permissions, extension installation, downloads or GPU usage. No assumption of unrestricted corporate devices.
 
-Maintain v0.2.4 as the usable simulator. Evaluate the local ASR engine separately before integrating it; compare exact callsigns, clearance parameters, wrong-but-valid parses, latency, responsiveness and hardware compatibility. Do not silently substitute numbers, callsigns or missing instructions. Evaluate local speech synthesis after recognition. Keep speech, interpretation, aircraft state and HMI modular.
+Preserve v0.2.4 as the historical simulator. Freeze v0.2.10.9 (GEN-4) as the current designated public baseline and keep latest/index.html pinned to it until explicit promotion approval. Evaluate the local ASR engine separately before integrating it; compare exact callsigns, clearance parameters, wrong-but-valid parses, latency, responsiveness and hardware compatibility. Do not silently substitute numbers, callsigns or missing instructions. Evaluate local speech synthesis after recognition. Keep speech, interpretation, aircraft state and HMI modular.
+
+## Working-position variants (v0.3.0 onward)
+- Basic: the frozen radar/radio working position, without new flight strips.
+- Electronic flight strips: optional working position, with selectable automatic or manual clearance-data recording. Manual recording must never itself issue a pilot clearance or alter the aircraft trajectory. Both recording modes must expose the same agreed flight-data fields.
+- Labels and lists: third selectable working position, using radar labels and structured traffic lists instead of strips; planned after flight-strip development.
+- Select working-position and recording modes before starting an exercise. Keep the existing automatic/manual assumption and release setting independent. Preserve a common traffic model and scenario configuration for comparison. No predictive conflict tools or automated resolution in this milestone.
