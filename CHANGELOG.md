@@ -1,4 +1,7 @@
 # Changelog
+## Baseline freeze (documentation only)
+- Freeze v0.2.10.9 / GEN-4 and retain latest/index.html unchanged pending explicit promotion approval.
+- Reconcile current generator, protected opening and pilot-request descriptions; record agreed optional Basic, Flight strips (automatic/manual recording) and Labels-and-lists positions. Flight strips first. No simulator code change.
 ## v0.2.10.9 (complete callsign reference and recognition flexibility)
 - Printable cheat sheet and radio guide contain all 34 configured airline/ICAO/telephony pairs. Add explicit variants for all operators and exact aviation-spelled ICAO code fallback; Chrome ATC vocabulary includes eligible code hints.
 - 427 parser/regression checks passed. GEN-4 unchanged; no fuzzy flight number repair, no ASR model change. Live recognition and print layout unverified.
