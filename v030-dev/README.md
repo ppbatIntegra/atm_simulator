@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.3 — flight strips preview
+# ATM Sandbox v0.3.0-dev.4 — flight strips preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -21,3 +21,6 @@ All three racks remain in the fixed-height strip sidebar, including empty racks.
 
 ## dev.3 — direct routing recording
 Manual navigation recording accepts a known waypoint alone (BRAVO), DCT BRAVO, DIRECT BRAVO, DIRECT TO BRAVO or PROCEED DIRECT BRAVO, irrespective of case and extra spaces. It stores the canonical DCT FIX form. Heading inputs accept 1–360 and normalize to three digits; ROUTE or RESUME restores route recording. Invalid entries are retained visibly as unsaved drafts with explanatory feedback; Escape cancels the edit and restores the last accepted value. Enter or leaving the field commits a valid edit. Automatic recording continues to reflect the actual navigation target. Manual recording never issues a clearance. 37 programmatic and mocked UI checks passed, including direct clearance through the actual dialogue/model, validation, redraw persistence and baseline pointer verification. Actual Chrome keyboard and display verification pending.
+
+## dev.4 — radar navigation follows recorded flight data
+In manual strip-recording mode, the selected radar route overlay, navigation description, and route-derived exit information use the committed HDG / DCT entry and an independent route cursor. Spoken and typed pilot clearances still change actual aircraft navigation immediately, but do not change the recorded route. Committing a valid manual entry redraws the radar immediately, even when paused. Invalid drafts do not affect the route. Normal observed waypoint passage advances the recorded route; it does not read the aircraft's hidden route cursor after initialization. Actual positions, ground track, speed vectors, trail, levels and separation monitoring remain live; transfer eligibility and simulation dynamics still use the real aircraft state. Automatic strip recording and Basic continue to display actual navigation. No change to the frozen baseline or generator. The same display-view interface can be reused for future manual label/list recording. 21 model and mocked SVG checks passed; live browser verification remains outstanding.
