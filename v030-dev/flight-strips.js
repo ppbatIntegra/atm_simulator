@@ -6,13 +6,28 @@ window.FlightStrips=(()=>{
  function validate(field,raw,fixes){const s=String(raw).trim().toUpperCase();if(field==='note')return String(raw).slice(0,100);if(field==='cfl')return /^\d{3}$/.test(s)&&Number(s)>=100&&Number(s)<=450?s:null;if(field==='ias')return /^\d{3}$/.test(s)&&Number(s)>=200&&Number(s)<=340?s:null;if(field==='nav'){const v=s.replace(/\s+/g,' ');if(['ROUTE','RESUME','RESUME OWN NAVIGATION'].includes(v))return 'ROUTE';const heading=v.match(/^(?:(?:HDG|HEADING)\s*)?(\d{1,3})\s*°?$/);if(heading&&Number(heading[1])>=1&&Number(heading[1])<=360)return String(Number(heading[1])).padStart(3,'0');const fix=v.replace(/^(?:PROCEED\s+DIRECT|DIRECT|DCT)(?:\s+TO)?\s+/,'');if(Object.hasOwn(fixes,fix))return 'DCT '+fix;}return null;}
  function group(a){if(a.radio==='transferring'||a.radio==='transferred'||a.entered&&a.sector!=='CENTRAL')return 'outbound';return a.identified&&a.owner==='CENTRAL'?'assumed':'inbound';}
  function eta(a,fix){return a.entered||!fix||!a.gs?null:Math.ceil(Math.hypot(a.x-fix[0],a.y-fix[1])*3600/a.gs);}
+ // Independent display-side route progress. Only observed positions, never the
+ // aircraft's new clearance or its hidden remaining-route cursor, advance this record.
+ const bearing=(p,q)=>(Math.atan2(q[0]-p[0],p[1]-q[1])*180/Math.PI+360)%360;
+ function passed(p,q,fix){if(!fix)return false;const dx=q[0]-p[0],dy=q[1]-p[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((fix[0]-p[0])*dx+(fix[1]-p[1])*dy)/l)):0;return Math.hypot(p[0]+t*dx-fix[0],p[1]+t*dy-fix[1])<=.5;}
  function createStore(sim){let records=new Map(),mode='auto',edits=0;
+ const point=k=>typeof k==='string'?sim.fixes[k]:k;
+ function progress(a,r){const p=r.observed,q=[a.x,a.y];if(!p||!q.every(Number.isFinite))return;
+  if(r.nav.startsWith('DCT ')&&!r.directReached){const fix=r.nav.slice(4),target=point(fix);if(passed(p,q,target)){r.directReached=true;const i=r.remaining.indexOf(fix);r.directOnRoute=i>=0;if(i>=0)r.remaining=r.remaining.slice(i+1);}else if(target)r.course=bearing(q,target);}
+  if(r.nav==='ROUTE'||r.directReached&&r.directOnRoute){while(r.remaining.length&&passed(p,q,point(r.remaining[0])))r.remaining.shift();}
+  r.observed=q;
+ }
+ function displayAircraft(a){if(mode!=='manual'||a.background||a.out)return a;const r=ensure(a);const view={...a,remaining:[...r.remaining],nav:'route',fix:null};
+  if(r.nav.startsWith('DCT ')){if(!r.directReached){view.nav='direct';view.fix=r.nav.slice(4);view.th=r.course;}else if(!r.directOnRoute||!r.remaining.length){view.nav='heading';view.th=r.course;}}
+  else if(r.nav!=='ROUTE'){view.nav='heading';view.th=Number(r.nav);}
+  return view;
+ }
  function setMode(m){mode=m==='manual'?'manual':'auto';reset();}
  function reset(){records.clear();edits=0;}
- function ensure(a){if(!records.has(a.id)){const r=snapshot(a);records.set(a.id,{...r,entryFL:String(a.targetFL??a.tfl)});}const r=records.get(a.id);if(mode==='auto'){const v=snapshot(a);for(const k of ['cfl','ias','nav'])r[k]=v[k];}return r;}
- function edit(a,k,value){if(!a||a.out||a.background||!fields.includes(k)||k!=='note'&&mode!=='manual')return false;const v=validate(k,value,sim.fixes);if(v===null)return false;const r=ensure(a);if(r[k]!==v){r[k]=v;edits++;}return true;}
+ function ensure(a){if(!records.has(a.id)){const r=snapshot(a);records.set(a.id,{...r,entryFL:String(a.targetFL??a.tfl),remaining:[...a.remaining],observed:[a.x,a.y],course:a.th,directReached:false,directOnRoute:false});}const r=records.get(a.id);if(mode==='auto'){const v=snapshot(a);for(const k of ['cfl','ias','nav'])r[k]=v[k];}else progress(a,r);return r;}
+ function edit(a,k,value){if(!a||a.out||a.background||!fields.includes(k)||k!=='note'&&mode!=='manual')return false;const v=validate(k,value,sim.fixes);if(v===null)return false;const r=ensure(a);if(r[k]!==v){r[k]=v;if(k==='nav'){r.observed=[a.x,a.y];r.directReached=false;r.directOnRoute=false;if(v.startsWith('DCT '))r.course=bearing(r.observed,point(v.slice(4)));}edits++;}return true;}
  function sync(){const live=sim.aircraft.filter(a=>!a.out&&!a.background),ids=new Set(live.map(a=>a.id));for(const id of records.keys())if(!ids.has(id))records.delete(id);for(const a of live)ensure(a);return live;}
- return {setMode,reset,ensure,edit,sync,get mode(){return mode},get edits(){return edits}};}
+ return {setMode,reset,ensure,edit,sync,displayAircraft,get mode(){return mode},get edits(){return edits}};}
  function create(sim,root,ui){const store=createStore(sim),rows=new Map(),groups=['inbound','assumed','outbound'];let enabled=false,selection=null;
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const racks={};for(const g of groups){const rack=el('section','strip-rack'),head=el('h3','strip-rack-title',({inbound:'Inbound / contacted',assumed:'Assumed',outbound:'Outbound / transferred'})[g]),body=el('div','strip-rack-body');const empty=el('div','strip-empty','No traffic');rack.dataset.group=g;body.append(empty);rack.append(head,body);root.append(rack);racks[g]={rack,head,body,empty};}
@@ -27,6 +42,6 @@ window.FlightStrips=(()=>{
  function draw(){if(!enabled)return;const live=store.sync(),ids=new Set(live.map(a=>a.id));for(const [id,r] of rows)if(!ids.has(id)){for(const k of fields)ui.onError?.(id,k,'');r.node.remove();rows.delete(id);}const buckets={inbound:[],assumed:[],outbound:[]};for(const a of live){let r=rows.get(a.id);if(!r){r=row(a);rows.set(a.id,r);}const rec=store.ensure(a),route=sim.config.routes[a.route].filter(k=>typeof k==='string'),entry=route[0],exit=route.at(-1),seconds=eta(a,sim.fixes[entry]),g=group(a);buckets[g].push({r,a,seconds});r.status.textContent=ui.state(a);r.details.textContent=entry+' → '+exit+' · EFL '+rec.entryFL+' · AFL '+Math.round(a.fl)+(seconds===null?'':' · +'+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));for(const k of fields){const input=r.inputs[k];input.readOnly=k!=='note'&&store.mode==='auto';if(document.activeElement!==input&&input.getAttribute('aria-invalid')!=='true')input.value=rec[k];}const assume=sim.manualControl&&sim.canAssume(a),release=sim.manualControl&&sim.canRelease(a);r.actions.hidden=!assume&&!release;r.inputs.assume.hidden=!assume;r.inputs.release.hidden=!release;r.inputs.assume.disabled=!assume;r.inputs.release.disabled=!release;r.node.classList.toggle('strip-selected',a.id===selection);}
  for(const g of groups){const rack=racks[g],items=buckets[g];if(g==='inbound')items.sort((a,b)=>(a.seconds??0)-(b.seconds??0));rack.head.textContent=({inbound:'Inbound / contacted',assumed:'Assumed',outbound:'Outbound / transferred'})[g]+' · '+items.length;rack.rack.dataset.empty=String(items.length===0);rack.rack.style.setProperty('--rack-weight',String(Math.sqrt(Math.max(1,items.length))));rack.empty.hidden=items.length>0;for(let i=0;i<items.length;i++){const node=items[i].r.node;if(rack.body.children[i]!==node){if(node.contains(document.activeElement))continue;rack.body.insertBefore(node,rack.body.children[i]||null);}}}}
  function configure(on,m){enabled=on;ui.onError?.(null,null,'');store.setMode(m);for(const r of rows.values())r.node.remove();rows.clear();root.hidden=!on;draw();}
- return {draw,select,configure,get edits(){return store.edits}};}
+ return {draw,select,configure,displayAircraft:a=>enabled?store.displayAircraft(a):a,get edits(){return store.edits}};}
  return {create,createStore,validate,group,eta,snapshot};
 })();
