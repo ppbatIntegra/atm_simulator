@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.12 (adjustable pilot speech; not promoted)
+- Add persistent pilot speech-rate setting under Radio tools / settings: 80–150%, 5-point increments, default 115% relative to original baseline. Applies to subsequent transmissions; recognition and simulation time unchanged. Export final setting in statistics.
+- 48 mocked synthesis/UI checks passed; live verification pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.11 (pilot speech rate; not promoted)
 - Increase all pilot synthesis rates by 15%, retaining voice profiles, pitch and radio/recognition behavior. Use a development-only speech module.
 - 20 mocked synthesis checks passed; live intelligibility unverified. Frozen v0.2.10.9 /latest/ unchanged.
