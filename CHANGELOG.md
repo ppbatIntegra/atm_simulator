@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.10 (CFL/IAS wheel selectors; not promoted)
+- Add compact scroll/arrow controls to recorded CFL and assigned IAS fields in strips and the radar-label/list editor. 10-FL and 10-kt increments, precise typing retained, existing range limits, immediate recorded-data commits only. Focus required for mouse/trackpad scrolling; automatic mode read-only.
+- 32 programmatic/mock interaction checks passed. Actual browser rendering and mouse/trackpad usability pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.9 (labels and lists working position; not promoted)
 - Add third selectable working position with compact inbound/assumed/outbound lists, interactive radar label fields and a shared flight-data editor. Manual recording changes displayed CFL/IAS/navigation only; automatic recording follows actual clearance targets. Notes editable in both, control workflow independent. Shared store/lifecycle, synchronized selection and expanded radar+lists.
 - 29 mocked app/radar interaction checks passed; actual Chrome rendering/focus and usability unverified. Frozen v0.2.10.9 /latest/ unchanged.
