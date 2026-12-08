@@ -59,3 +59,29 @@ main#workstation.strip-position:fullscreen #radarScope,main#workstation.strip-po
 main#workstation.strip-position:fullscreen aside,main#workstation.strip-position.radar-expanded aside{height:auto;min-height:0;max-height:none;overflow:hidden}
 @media(max-width:850px){main#workstation.strip-position:fullscreen,main#workstation.strip-position.radar-expanded{grid-template-columns:minmax(0,1fr) minmax(290px,38vw)}}
 @media(max-width:650px) and (orientation:portrait){main#workstation.strip-position:fullscreen,main#workstation.strip-position.radar-expanded{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,45fr) minmax(0,55fr)}}
+
+/* Compact tabular flight lists, using the same lifecycle and recording model as strips. */
+#listRacks{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.list-columns,.list-row{display:grid;grid-template-columns:minmax(65px,1.35fr) 29px 30px 30px minmax(54px,1.15fr) 39px;gap:2px;align-items:center;font:10px ui-monospace,Menlo,monospace}
+.list-columns{flex:none;padding:3px 4px;color:#91aeb5;background:#162d38;font-size:9px}
+.list-body{gap:1px;padding:2px}
+.list-row{flex:none;min-height:27px;background:#172e38;color:#dce7eb;border-bottom:1px solid #2b4652;padding:1px 2px}
+.list-rack[data-group=assumed] .list-row{color:#87e8ae}
+.list-rack[data-group=outbound] .list-row{color:#abbac2}
+.list-row.list-selected{background:#294b5d;outline:1px solid #76c5f5;outline-offset:-1px}
+.list-row button{color:inherit;background:transparent;border:0;border-radius:2px;min-height:24px;padding:1px 2px;font:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.list-row button:hover{background:#365769}
+.list-flight{display:flex;flex-direction:column;justify-content:center;line-height:1.1}
+.list-flight small{font-size:9px;color:#9eb8bf}
+.list-observed{padding-left:2px;color:#dce7eb}
+.list-cell{font-weight:600!important}
+.list-status{font-size:9px!important}
+#listEditor{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#listEditor label{display:grid;gap:2px;font-size:10px;color:#b9dbe8;min-width:0}
+#listEditor label:nth-child(n+3){grid-column:span 2}
+#listEditor input{min-height:25px;padding:3px 5px;width:100%;font:12px monospace}
+#listEditor input[readonly]{opacity:.75}
+#listEditor input[aria-invalid=true]{border-color:#ff986c}
+#listEditFeedback{grid-column:span 2;color:#ffad80;font-size:11px;margin:0}
+#listEditFeedback:empty{display:none}
+.list-position .aircraft-menu{width:230px;max-width:230px;max-height:calc(100% - 8px);overflow:auto}
