@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.6 — flight strips preview
+# ATM Sandbox v0.3.0-dev.7 — flight strips preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -30,3 +30,6 @@ Manual strip mode now sources displayed cleared flight level and assigned IAS fr
 
 ## dev.6 — outbound strip removal
 A strip disappears after successful communications transfer, release and physical exit from Central to the coordinated sector, in either recording/control workflow. Released aircraft still inside Central remain in the outbound rack until exit. Incomplete handovers or exits to the wrong sector retain their strips; late release to the correct sector removes the strip immediately. The aircraft remains visible on radar until display exit, and its recorded display data are retained until then. Basic sidebar and frozen baseline unchanged. 30 model/mock UI checks passed, including actual boundary crossings and late release. Live browser verification pending.
+
+## dev.7 — expand the complete strip workstation
+Expand radar now expands the full radar and sidebar together when Flight strips is selected, preserving all three racks, radio controls and strip editing in either recording workflow. Basic still expands only the radar. Native fullscreen and fixed-position fallback use the same target; Exit expanded restores the normal layout, and Escape exits the fallback. No exercise state is reset. Header configuration, start/pause, and statistics controls remain outside the expanded view as before. Narrow portrait view stacks the radar and sidebar; actual small-screen fit and browser fullscreen behavior remain unverified. 19 mocked fullscreen/layout integration checks passed. Frozen baseline unchanged.
