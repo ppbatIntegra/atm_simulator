@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.5 (manual flight data drives radar levels and assigned speeds; not promoted)
+- Use recorded CFL and assigned IAS in manual strip mode; preserve actual observed level, IAS, vectors and separation checks. Add explicit I (actual IAS) and S (assigned IAS) to both strip modes; Basic presentation unchanged. Level arrow compares observed level with displayed CFL. Invalid drafts never alter the display or aircraft.
+- 26 model and mocked SVG checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.4 (manual flight data drives radar routes; not promoted)
 - Manual strip recording now controls the displayed route, navigation description and route-derived exit information; actual clearances and movement remain independent. Valid commits redraw immediately; route progress uses observed waypoint passage rather than the hidden pilot route cursor. Basic/automatic modes retain live navigation.
 - 21 model and mocked SVG checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
