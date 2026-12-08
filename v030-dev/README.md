@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.11 — three working-position preview
+# ATM Sandbox v0.3.0-dev.12 — three working-position preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -45,3 +45,6 @@ Compact numeric wheel/spin controls replace plain CFL and assigned IAS fields in
 
 ## dev.11 — pilot speech rate
 All pilot speech, including readbacks, initial reports, requests and replay, uses a 1.15 multiplier on the previous per-aircraft synthesis rate. Pitch, voice selection, phraseology, audio effects, recognition and radio interlocks are unchanged. The development preview has its own speech.js; shared baseline speech.js is unchanged. 20 mocked synthesis checks passed; perceived speed and intelligibility depend on the browser/system voice and remain to be tested live.
+
+## dev.12 — adjustable pilot speech rate
+Radio tools / settings now includes Pilot speech rate, 80–150% in 5-point increments relative to the original baseline voice profiles. Default 115%; 100% restores original rate. Changes apply to the next transmission, including replay, without interrupting ongoing speech. Preference persists locally across exercise resets and browser reloads when browser storage is available. The final selected rate is included in statistics export, not the history of changes. No effect on simulation clock or speech recognition. 48 mocked synthesis/UI checks passed; actual perceived speed and browser rendering remain unverified. Frozen baseline unchanged.
