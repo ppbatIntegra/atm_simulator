@@ -1,4 +1,4 @@
-# ATM Sandbox v0.3.0-dev.10 — three working-position preview
+# ATM Sandbox v0.3.0-dev.11 — three working-position preview
 
 Development preview, not the designated release. Public baseline v0.2.10.9 (GEN-4) remains pinned at /latest/. Open /v030-dev/ to try this isolated preview. No change to the baseline runtime files. This preview copies the GEN-4 traffic, sector, dialogue and radar modules and reuses the established shared speech assets.
 
@@ -42,3 +42,6 @@ The third position is selectable in the header or exercise configuration. Three 
 
 ## dev.10 — CFL and assigned IAS wheel selectors
 Compact numeric wheel/spin controls replace plain CFL and assigned IAS fields in flight strips and the shared radar-label/list editor. Click to focus a field, then scroll up/down, press the arrow keys or click the small up/down buttons. Step sizes are 10 flight levels (1,000 ft) and 10 kt, with limits FL100–450 and IAS200–340. Values between increments snap to the next grid value in the direction selected; exact three-digit keyboard entry remains possible. Wheel changes commit immediately to recorded data only, not aircraft clearances. Unfocused wheel events continue scrolling racks; focused wheel events are consumed by the selector. Automatic mode stays read-only and hides the step buttons. The compact strip height is retained, with slightly wider numeric fields. 32 programmatic/mock interaction checks passed; actual Chrome mouse/trackpad ergonomics and small-screen rendering need verification. Frozen public baseline unchanged.
+
+## dev.11 — pilot speech rate
+All pilot speech, including readbacks, initial reports, requests and replay, uses a 1.15 multiplier on the previous per-aircraft synthesis rate. Pitch, voice selection, phraseology, audio effects, recognition and radio interlocks are unchanged. The development preview has its own speech.js; shared baseline speech.js is unchanged. 20 mocked synthesis checks passed; perceived speed and intelligibility depend on the browser/system voice and remain to be tested live.
