@@ -1,0 +1,14 @@
+'use strict';
+window.ValueWheel=(()=>{
+ const specs={cfl:{min:100,max:450,step:10,label:'flight level'},ias:{min:200,max:340,step:10,label:'assigned IAS'}};
+ function next(kind,raw,direction){const s=specs[kind],n=Number(raw);if(!s||!/^\d{3}$/.test(String(raw).trim())||n<s.min||n>s.max||!direction)return null;const v=direction>0?Math.floor(n/s.step)*s.step+s.step:Math.ceil(n/s.step)*s.step-s.step;return String(Math.min(s.max,Math.max(s.min,v))).padStart(3,'0');}
+ function attach(input,kind,commit){const s=specs[kind];if(!s)throw Error('Unknown wheel field');const shell=document.createElement('span'),arrows=document.createElement('span');shell.className='value-wheel';arrows.className='wheel-arrows';input.classList.add('wheel-input');input.setAttribute('role','spinbutton');input.setAttribute('aria-valuemin',s.min);input.setAttribute('aria-valuemax',s.max);const help='Click to focus, then scroll or use up/down arrows; type an exact value if needed.';input.title=(input.title?input.title+' · ':'')+help;
+ function sync(){const n=Number(input.value),valid=/^\d{3}$/.test(input.value)&&n>=s.min&&n<=s.max;if(valid)input.setAttribute('aria-valuenow',String(n));else input.removeAttribute('aria-valuenow');input.setAttribute('aria-readonly',String(!!input.readOnly));for(const b of buttons)b.disabled=!!input.readOnly;}
+ function step(dir){if(input.readOnly||input.disabled)return false;const value=next(kind,input.value,dir);if(value===null||value===input.value)return false;input.value=value;const ok=commit();sync();return ok!==false;}
+ const buttons=[1,-1].map(dir=>{const b=document.createElement('button');b.type='button';b.className='wheel-arrow';b.textContent=dir>0?'▴':'▾';b.title=(dir>0?'Increase ':'Decrease ')+s.label+' by '+s.step;b.setAttribute('aria-label',b.title);b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{if(input.readOnly)return;input.focus({preventScroll:true});step(dir);};arrows.append(b);return b;});
+ let accumulated=0,lastTime=-Infinity;input.addEventListener('wheel',e=>{if(input.readOnly||input.disabled||document.activeElement!==input||e.ctrlKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();e.stopPropagation();const delta=e.deltaMode===0?e.deltaY:e.deltaY*40;if(e.timeStamp-lastTime>180||Math.sign(delta)!==Math.sign(accumulated))accumulated=0;lastTime=e.timeStamp;accumulated+=delta;if(Math.abs(accumulated)>=40){step(accumulated<0?1:-1);accumulated=0;}},{passive:false});
+ input.addEventListener('keydown',e=>{if(input.readOnly||input.disabled||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();e.stopPropagation();step(e.key==='ArrowUp'?1:-1);});
+ input.addEventListener('input',sync);input.addEventListener('focus',sync);input.addEventListener('blur',()=>{accumulated=0;sync();});
+ shell.append(input,arrows);sync();return {element:shell,sync,step};}
+ return {attach,next,specs};
+})();
