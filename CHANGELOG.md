@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.3 (flexible strip navigation recording; not promoted)
+- Accept bare known waypoint and direct/DCT variants; normalize headings and route/resume entries. Invalid edits remain visible with guidance and can be cancelled with Escape; no aircraft state changes from recording.
+- 37 programmatic/mock interaction checks passed, including automatic direct recording through the actual dialogue/model. Live Chrome verification pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.2 (compact flight strips; not promoted)
 - Compact three-row strips; keep inbound, assumed and outbound racks simultaneously visible with independent scrolling, weighted sizing and empty states. Hide unavailable electronic action buttons.
 - Keep radio PTT, frequency, status and typed command accessible; settings, instructions, diagnostics and communications log expand on demand. Compact secondary screen controls on shorter landscape displays.
