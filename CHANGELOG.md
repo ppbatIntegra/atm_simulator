@@ -1,4 +1,7 @@
 # Changelog
+## v0.3.0-dev.4 (manual flight data drives radar routes; not promoted)
+- Manual strip recording now controls the displayed route, navigation description and route-derived exit information; actual clearances and movement remain independent. Valid commits redraw immediately; route progress uses observed waypoint passage rather than the hidden pilot route cursor. Basic/automatic modes retain live navigation.
+- 21 model and mocked SVG checks passed. Live browser verification pending. Frozen v0.2.10.9 /latest/ unchanged.
 ## v0.3.0-dev.3 (flexible strip navigation recording; not promoted)
 - Accept bare known waypoint and direct/DCT variants; normalize headings and route/resume entries. Invalid edits remain visible with guidance and can be cancelled with Escape; no aircraft state changes from recording.
 - 37 programmatic/mock interaction checks passed, including automatic direct recording through the actual dialogue/model. Live Chrome verification pending. Frozen v0.2.10.9 /latest/ unchanged.
