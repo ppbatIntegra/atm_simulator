@@ -23,5 +23,5 @@ Preserve v0.2.4 as the historical simulator. Freeze v0.2.10.9 (GEN-4) as the cur
 ## Working-position variants (v0.3.0 onward)
 - Basic: the frozen radar/radio working position, without new flight strips.
 - Electronic flight strips: optional working position, with selectable automatic or manual clearance-data recording. Manual recording must never itself issue a pilot clearance or alter the aircraft trajectory. Both recording modes must expose the same agreed flight-data fields.
-- Labels and lists: third selectable working position, using radar labels and structured traffic lists instead of strips; planned after flight-strip development.
+- Labels and lists: third selectable working position, using interactive radar labels and structured traffic lists instead of strips. Both electronic positions share a recorded flight-data store, automatic/manual recording options and separation from actual aircraft execution; a first development preview is available.
 - Select working-position and recording modes before starting an exercise. Keep the existing automatic/manual assumption and release setting independent. Preserve a common traffic model and scenario configuration for comparison. No predictive conflict tools or automated resolution in this milestone.
