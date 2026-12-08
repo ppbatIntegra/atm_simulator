@@ -1,4 +1,8 @@
 # Changelog
+## v0.3.0-dev.1 (separate development preview; not promoted)
+- Basic and optional flight-strip positions; automatic/manual recording independently selectable from assumption/release. Labels-and-lists reserved for later.
+- Grouped strips with live identity/entry/exit/status/actual level/approximate ETA, independent recorded CFL/IAS/navigation and notes, selection and guarded electronic actions. No strip entry issues a clearance. Statistics include mode and edit count.
+- 17 model and 19 mocked application checks passed. Actual Chrome layout and interaction unverified. Frozen v0.2.10.9 remains at /latest/.
 ## Baseline freeze (documentation only)
 - Freeze v0.2.10.9 / GEN-4 and retain latest/index.html unchanged pending explicit promotion approval.
 - Reconcile current generator, protected opening and pilot-request descriptions; record agreed optional Basic, Flight strips (automatic/manual recording) and Labels-and-lists positions. Flight strips first. No simulator code change.
