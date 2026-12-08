@@ -116,11 +116,14 @@ window.RadarHMI=(()=>{
   $('historyCount').onchange=e=>{p=prefs({...p,history:Number(e.target.value)});save();sync();draw();};
   for(const k of ['routes','fixes','sectors','frequencies'])$('layer-'+k).onchange=e=>{p[k]=e.target.checked;save();draw();};
   $('measureMode').onclick=()=>{mode=!mode;if(!mode)ends=[];focusRadar();sync();draw();};$('clearMeasure').onclick=()=>{ends=[];mode=false;focusRadar();sync();draw();};
-  function focusState(){const on=document.fullscreenElement===scope||scope.classList.contains('radar-expanded');$('fullscreenRadar').textContent=on?'Exit expanded':'Expand radar';$('fullscreenRadar').setAttribute('aria-pressed',String(on));requestAnimationFrame(draw);}
-  $('fullscreenRadar').onclick=async()=>{if(document.fullscreenElement===scope){await document.exitFullscreen();return;}if(scope.classList.contains('radar-expanded')){scope.classList.remove('radar-expanded');focusState();return;}try{if(!scope.requestFullscreen)throw Error('Fullscreen unavailable');await scope.requestFullscreen();}catch{scope.classList.add('radar-expanded');focusState();}};
-  document.addEventListener('fullscreenchange',focusState);window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(menuId){closeMenu();focusRadar();return;}if(scope.classList.contains('radar-expanded')){scope.classList.remove('radar-expanded');focusState();}else if(mode){mode=false;ends=[];sync();draw();}}});
+  const workstation=$('workstation');
+  const expandTarget=()=>ui.expandWorkstation?.()?workstation:scope;
+  const expanded=()=>[scope,workstation].find(n=>n&&(document.fullscreenElement===n||n.classList.contains('radar-expanded')));
+  function focusState(){const on=!!expanded(),whole=expandTarget()===workstation;$('fullscreenRadar').textContent=on?'Exit expanded':'Expand radar';$('fullscreenRadar').title=on?'Return to normal view':whole?'Expand radar and flight strips together':'Expand radar only';$('fullscreenRadar').setAttribute('aria-pressed',String(on));requestAnimationFrame(draw);}
+  $('fullscreenRadar').onclick=async()=>{const current=expanded();if(current){if(document.fullscreenElement===current){await document.exitFullscreen();return;}current.classList.remove('radar-expanded');focusState();return;}const target=expandTarget();try{if(!target.requestFullscreen)throw Error('Fullscreen unavailable');await target.requestFullscreen();}catch{target.classList.add('radar-expanded');focusState();}};
+  document.addEventListener('fullscreenchange',focusState);window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(menuId){closeMenu();focusRadar();return;}const current=expanded();if(current){if(current.classList.contains('radar-expanded')){current.classList.remove('radar-expanded');focusState();}return;}if(mode){mode=false;ends=[];sync();draw();}}});
   if(window.ResizeObserver)new ResizeObserver(()=>draw()).observe(svg);else window.addEventListener('resize',draw);
-  sync();draw();return {draw,pick,resetExercise,resetView,closeMenu,openMenu,get selected(){return selected;}};
+  sync();draw();focusState();return {draw,pick,resetExercise,resetView,closeMenu,openMenu,focusState,get selected(){return selected;}};
  }
  return {create,prefs,camera,zoomAt,measure,colour,speedLabel};
 })();
