@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATM Pilot Laboratory v0.1.0</title><link rel="stylesheet" href="../../styles.css"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATM Pilot Laboratory v0.1.1</title><link rel="stylesheet" href="../../styles.css"><style>
 body{max-width:1250px;margin:auto}main{display:block}section{margin-bottom:12px}.labgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}p{line-height:1.55}textarea{width:100%;box-sizing:border-box;min-height:80px;background:#142832;color:#e5edf1;border:1px solid #496572;padding:10px;font:inherit}label{display:inline-flex;gap:6px;align-items:center;margin:4px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:9px;text-align:left;border-bottom:1px solid #496572;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#a7d8f4}.prompt{color:#87e8ae}.warn{color:#ffad80}.scroll{overflow:auto}button:disabled{opacity:.5}@media(max-width:780px){.labgrid{grid-template-columns:1fr}}
-</style></head><body><header><div><h1>ATM Pilot Laboratory <small>v0.1.0 experimental</small></h1><p class="muted">Voice and pilot intelligence · isolated benchmark · no aircraft movement</p></div><div><a href="../v026/">Speech Lab v0.2.6</a> · <a href="../../latest/">Stable simulator</a></div></header>
+</style></head><body><header><div><h1>ATM Pilot Laboratory <small>v0.1.1 experimental</small></h1><p class="muted">Voice and pilot intelligence · isolated benchmark · no aircraft movement</p></div><div><a href="../v026/">Speech Lab v0.2.6</a> · <a href="../../latest/">Stable simulator</a></div></header>
 <main><section class="panel"><h2>1 · Test traffic and controller input</h2><p>Fixed reference traffic: Lufthansa 123 (FL330, IAS 280), KLM 456 (FL340, IAS 270), Speedbird 789 (FL350, IAS 290). Each test starts from the same state.</p><div class="controls"><label>Test case <select id="case"></select></label><button id="next">Next case</button><button id="restore">Restore case</button><label><input id="filler" type="checkbox" checked> Recognise known filler</label></div><textarea id="input" aria-label="ATCO transmission"></textarea><div class="controls"><button id="inspect">Interpret transmission</button><button id="mic">Transmit (browser ASR)</button><button id="batch">Run all scripted cases</button></div><p id="micStatus" role="status" class="muted">Typed input isolates the dialogue engine from recognition errors. Optional browser recognition may use an online service; local ATC models remain in the Speech Lab.</p></section>
-<div class="labgrid"><section class="panel"><h2>2 · Inspect interpretation</h2><p>Raw input / normalised candidate / removed filler / result</p><pre id="result">No result yet.</pre><p class="warn">Only a narrow allowlist of social/filler expressions is recognised. Unknown, conditional or ambiguous instructions must not be silently repaired. No state changes are executed.</p></section>
+<div class="labgrid"><section class="panel"><h2>2 · Inspect interpretation</h2><p>Raw input / normalised candidate / removed filler / result</p><pre id="result">No result yet.</pre><p class="warn">Only clearly non-operational greetings, social questions, thanks and hesitation sounds may be ignored. Polite requests, alternative clearance formulations, conditional or ambiguous instructions are not rewritten. No state changes are executed.</p></section>
 <section class="panel"><h2>3 · Pilot voice comparison</h2><label>Engine <select id="engine"><option value="baseline">Current simulator radio</option><option value="native">Browser voice audition (clean)</option></select></label><label>Voice <select id="voice"></select></label><p id="voiceInfo" class="muted"></p><label>Speech rate <input id="rate" type="range" min="80" max="150" step="5" value="115"><output id="rateLabel">115%</output></label><label>Pitch (audition only) <input id="pitch" type="range" min="0.75" max="1.25" step=".05" value="1"><output id="pitchLabel">1.00</output></label><label>Baseline radio <select id="radio"><option value="clean">Clean</option><option value="vhf" selected>VHF</option><option value="degraded">Degraded</option></select></label><textarea id="read" aria-label="Pilot speech sample">Descend to flight level two eight zero, Lufthansa one two three.</textarea><label><input id="aviation" type="checkbox" checked> Apply simulator pronunciation rules</label><div class="controls"><button id="play">Play pilot response</button><button id="stop">Stop</button><label>Realism <select id="rating"><option value="">Not rated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="rateSave">Save rating</button></div><p id="audioStatus" role="status">Ready. Baseline uses its own pronunciation, pitch and voice profiles. Native audition allows a specific English voice; accent labels are not guarantees.</p></section></div>
 <section class="panel"><h2>4 · Benchmark results (this session)</h2><div class="controls"><button id="export">Export CSV</button><button id="clear">Clear results</button></div><p id="summary">No results.</p><div class="scroll"><table><thead><tr><th>Mode / case</th><th>Input</th><th>Result / voice</th><th>Outcome</th><th>Time (ms)</th><th>Rating</th></tr></thead><tbody id="rows"></tbody></table></div></section></main><footer>Experimental research tool · not validated for training or operational use.</footer>
 <script src="../../phraseology.js?v=024"></script><script src="../../simulator.js"></script><script src="../../v030-dev/basic-dialogue.js?v=0210"></script><script src="../../v030-dev/speech.js?v=030dev12"></script>
@@ -14,9 +14,17 @@ const $=id=>document.getElementById(id);
 const cases=[
  ['Plain descent','Lufthansa one two three, descend to flight level two eight zero','DLH123 descend to flight level 280'],
  ['Greeting','Lufthansa 123, good morning, descend to flight level 280','DLH123 descend to flight level 280'],
- ['Politeness','Speedbird 789, please turn right heading 090','BAW789 turn right heading 090'],
- ['Polite question','KLM 456, could you reduce speed to 250 knots','KLM456 reduce speed to 250 knots'],
- ['Hesitation and trailing filler','Lufthansa 123, um, maintain flight level 330 for the time being','DLH123 maintain flight level 330'],
+ ['Politeness (reject)','Speedbird 789, please turn right heading 090','reject'],
+ ['Polite question (reject)','KLM 456, could you reduce speed to 250 knots','reject'],
+ ['Can you question','Speedbird 789, can you turn right heading 090','reject'],
+ ['Would you question','Lufthansa 123, would you please descend flight level 280','reject'],
+ ['Alternative formulation','Lufthansa 123, I would like you to descend to flight level 280','reject'],
+ ['Non-standard verb','Lufthansa 123, go down to flight level 280','reject'],
+ ['Polite question after greeting','KLM 456, good morning, could you reduce speed to 250 knots','reject'],
+ ['Trailing please','Speedbird 789, turn right heading 120 please','reject'],
+ ['Explicit question punctuation','Lufthansa 123, descend flight level 280?','reject'],
+ ['Hesitation','Lufthansa 123, um, maintain flight level 330','DLH123 maintain flight level 330'],
+ ['Temporal qualifier (not filler)','Lufthansa 123, maintain flight level 330 for the time being','reject'],
  ['Social question','Lufthansa 123, how are you today? Descend to flight level 280','DLH123 descend to flight level 280'],
  ['Trailing greeting','Speedbird 789, turn right heading 120, thank you','BAW789 turn right heading 120'],
  ['Social only','KLM 456, good morning','social'],
@@ -28,23 +36,25 @@ const cases=[
  ['Ambiguous number','Lufthansa 123, descend flight level 28.0','reject'],
  ['Two callsigns','Lufthansa 123, KLM 456, descend flight level 280','reject'],
  ['Conditional request','KLM 456, could you reduce speed to 250 knots if able','reject'],
- ['Operational report','KLM 456, please report flight level','KLM456 report flight level'],
+ ['Operational report','KLM 456, good morning, report flight level','KLM456 report flight level'],
+ ['Polite operational report','KLM 456, please report flight level','reject'],
  ['Compound clearance','Speedbird 789, good morning, turn left heading 090 and descend flight level 320','BAW789 turn left heading 090 and descend flight level 320']
 ];
 let rows=[],lastResult=null,voices=[],recognition=null,recording=false,latestAudio=null,playToken=0;
-const startFiller=/^(good morning|good afternoon|good evening|hello|hi|how are you today|how are you|hope you are well|thank you|thanks|please|um|uh|er)(?=$|[ ,])[, ]*/;
-const endFiller=/(?:^|[ ,]+)(thank you|thanks|please|for the time being|good day|good morning|good afternoon|good evening|um|uh|er)$/;
+const startFiller=/^(good morning|good afternoon|good evening|hello|hi|how are you today|how are you|hope you are well|thank you|thanks|um|uh|er)(?=$|[ ,])[, ]*/;
+const endFiller=/(?:^|[ ,]+)(thank you|thanks|good day|good morning|good afternoon|good evening|um|uh|er)$/;
 function interpret(raw,enabled){
  Sim.reset();BasicDialogue.clear();
  const addr=BasicDialogue.address(raw,Sim.aircraft);
  let candidate=raw,removed=[];
+ // A typed operational question is not a clearance. Speech transcripts may omit punctuation; interrogative words are never stripped.
+ const nonSocialQuestions=raw.replace(/\b(?:how are you(?: today)?)\s*\?/gi,'');
+ if(nonSocialQuestions.includes('?'))return {candidate,removed,result:{ok:false,kind:addr?'clarify':'silent',aircraft:addr?.a,ops:[],read:addr?'Say again, '+addr.a.telephony+' '+Phraseology.number(addr.a.id.slice(3)):'',error:'Operational question is not an instruction.'}};
  // Do not repair ambiguous numerals or signs before passing to baseline safeguards.
  const unsafe=/\d\s*\.\s*\d|\b(?:decimal|point)\b|(?:^|\s)[+-]\s*\d/.test(raw.toLowerCase());
  if(enabled&&addr&&!unsafe){
   let rest=addr.rest;
   for(let m;(m=rest.match(startFiller));){removed.push(m[1]);rest=rest.slice(m[0].length).trim();}
-  const polite=rest.match(/^(could you|would you|can you|would you please|could you please) (?=(?:please )?(?:turn (?:left|right)|fly heading|climb|descend|maintain|increase speed|reduce speed|proceed direct|report)\b)/);
-  if(polite){removed.push(polite[1]);rest=rest.slice(polite[0].length).replace(/^please /,'');}
   for(let m;(m=rest.match(endFiller));){removed.push(m[1]);rest=rest.slice(0,m.index).replace(/[ ,]+$/,'');}
   if(removed.length){
    if(!rest){
