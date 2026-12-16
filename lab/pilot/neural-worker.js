@@ -20,7 +20,9 @@ self.onmessage=async({data:m})=>{
     model=await KittenTTS.from_pretrained('KittenML/kitten-tts-nano-0.8',{runtime:'cpu',wasmThreads:1,wasmSimd:true});
    }else if(engine==='kokoro-q8'||engine==='kokoro-fp32'){
     if(engine==='kokoro-fp32'&&!navigator.gpu)throw Error('WebGPU unavailable in this browser worker');
-    const {KokoroTTS}=await import('https://esm.sh/kokoro-js@1.2.1');
+    // Import the upstream prebuilt browser bundle directly, without Node polyfills
+    // or CDN rewriting of the phonemizer / Transformers.js dependencies.
+    const {KokoroTTS}=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
     model=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:engine==='kokoro-q8'?'q8':'fp32',device:engine==='kokoro-q8'?'wasm':'webgpu',progress_callback:p=>self.postMessage({type:'progress',id:m.id,status:p.status,file:p.file||'',progress:p.progress})});
    }else throw Error('Unknown engine');
    const voices=engine==='kitten'?model.list_voices():Object.keys(model.voices||{});
