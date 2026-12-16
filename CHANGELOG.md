@@ -1,4 +1,8 @@
 # Changelog
+## 16 December 2026 — roadmap additions (documentation only)
+- Record more realistic pilot voices as an unassigned parallel workstream, refining DR-07 while retaining the existing deployment constraints.
+- Add experimental calculation of the TRE indicator developed under TBPM as an unassigned assessment workstream. Recover original methodology before implementation; possible linkage to v0.4.0 or an earlier isolated test.
+- No simulator code, version or baseline pointer changes.
 ## v0.3.0-dev.12 (adjustable pilot speech; not promoted)
 - Add persistent pilot speech-rate setting under Radio tools / settings: 80–150%, 5-point increments, default 115% relative to original baseline. Applies to subsequent transmissions; recognition and simulation time unchanged. Export final setting in statistics.
 - 48 mocked synthesis/UI checks passed; live verification pending. Frozen v0.2.10.9 /latest/ unchanged.
