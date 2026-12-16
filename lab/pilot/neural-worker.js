@@ -10,7 +10,7 @@ self.onmessage=async({data:m})=>{
    const start=performance.now();engine=m.engine;
    if(engine==='kitten'){
     const {KittenTTS}=await import('https://esm.sh/kitten-tts-js@0.1.2');
-    model=await KittenTTS.from_pretrained('KittenML/kitten-tts-nano-0.8-int8',{runtime:'cpu',wasmThreads:1,wasmSimd:true});
+    model=await KittenTTS.from_pretrained('KittenML/kitten-tts-nano-0.8',{runtime:'cpu',wasmThreads:1,wasmSimd:true});
    }else if(engine==='kokoro-q8'||engine==='kokoro-fp32'){
     if(engine==='kokoro-fp32'&&!navigator.gpu)throw Error('WebGPU unavailable in this browser worker');
     const {KokoroTTS}=await import('https://esm.sh/kokoro-js@1.2.1');
