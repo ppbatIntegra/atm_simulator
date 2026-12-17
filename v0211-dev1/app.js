@@ -24,7 +24,7 @@ function draw(){
  $('counts').textContent=assumed+' assumed · '+waiting+' inbound · '+transferred+' transferred/pending · '+Sim.summary().exited+' exited · '+(Sim.settings?Sim.scheduled:Sim.scheduled+' scheduled')+(Sim.settings?.backgroundRate?' · '+background+' background':'');
  $('flow').textContent='Inbound: '+(inbound.join(', ')||'none')+' | Ready for transfer: '+(outbound.join(', ')||'none');renderStats();
 }
-function log(who,msg,kind=''){const d=document.createElement('div');d.className='entry '+kind;const b=document.createElement('b');b.textContent=who+': ';d.append(b,msg);$('log').append(d);$('log').scrollTop=$('log').scrollHeight;}
+function log(who,msg,kind=''){if(kind==='error')D.add('simulator_message',{source:who,detail:msg,outcome:'error'});const d=document.createElement('div');d.className='entry '+kind;const b=document.createElement('b');b.textContent=who+': ';d.append(b,msg);$('log').append(d);$('log').scrollTop=$('log').scrollHeight;}
 const whisper=()=>['medium','small'].includes($('recognitionMode').value);
 const engineBusy=()=>preparing||Radio.busy||Radio.listening||LocalASR.phase!=='idle';
 const active=()=>txHeld||engineBusy();
@@ -46,7 +46,7 @@ function controls(){
 function playReadback(text,aircraft,after=()=>{},count=true,meta=null){if(txHeld||Radio.listening||LocalASR.phase==='starting'||LocalASR.phase==='recording'){log('SYSTEM','Pilot transmission blocked by controller PTT.','error');after('Controller transmitting');return;}if(count)Sim.recordRadio();status.textContent='Pilot reply pending / transmitting';const g=generation;Radio.speak(text,aircraft,error=>{if(g===generation){after(error);status.textContent=error||'Frequency clear';if(error)log('AUDIO',error,'error');nextRadio=performance.now()+800;controls();draw();}},meta||commandMeta||{source:'radio check/replay'});controls();}
 function pumpRadio(now){
  if(!running||active()||keyHeld||now<nextRadio)return;
- while(radioQueue.length){const event=radioQueue.shift(),a=event.aircraft;let text;if(event.type==='request'){if(!Sim.sendRequest(a,event.request))continue;text=PilotDialogue.requestReport(a,event.request);}else{if(!Sim.contact(a))continue;text=PilotDialogue.initialReport(a);}
+ while(radioQueue.length){const event=radioQueue.shift(),a=event.aircraft;let text;if(event.type==='request'){if(!Sim.sendRequest(a,event.request)){D.add('pilot_queue_skipped',{aircraft:a.id,kind:event.type,queueWaitMs:Math.round(now-(event.queuedAt??now))});continue;}text=PilotDialogue.requestReport(a,event.request);}else{if(!Sim.contact(a)){D.add('pilot_queue_skipped',{aircraft:a.id,kind:event.type,queueWaitMs:Math.round(now-(event.queuedAt??now))});continue;}text=PilotDialogue.initialReport(a);}
   log(a.id,text,'pilot');lastRead={text,aircraft:a};playReadback(text,a,undefined,true,{source:event.type,queueWaitMs:Math.round(now-(event.queuedAt??now)),queueDepth:radioQueue.length});return;
  }
 }
