@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATM Pilot Laboratory v0.2.3</title><link rel="stylesheet" href="../../styles.css"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATM Pilot Laboratory v0.2.4</title><link rel="stylesheet" href="../../styles.css"><style>
 body{max-width:1250px;margin:auto}main{display:block}section{margin-bottom:12px}.labgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}p{line-height:1.55}textarea{width:100%;box-sizing:border-box;min-height:80px;background:#142832;color:#e5edf1;border:1px solid #496572;padding:10px;font:inherit}label{display:inline-flex;gap:6px;align-items:center;margin:4px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:9px;text-align:left;border-bottom:1px solid #496572;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#a7d8f4}.prompt{color:#87e8ae}.warn{color:#ffad80}.scroll{overflow:auto}button:disabled{opacity:.5}@media(max-width:780px){.labgrid{grid-template-columns:1fr}}
-</style></head><body><header><div><h1>ATM Pilot Laboratory <small>v0.2.3 experimental</small></h1><p class="muted">Voice and pilot intelligence · isolated benchmark · no aircraft movement</p></div><div><a href="../v026/">Speech Lab v0.2.6</a> · <a href="../../latest/">Stable simulator</a></div></header>
-<main><section class="panel"><h2>1 · Test traffic and controller input</h2><p>Fixed reference traffic: Lufthansa 123 (FL330, IAS 280), KLM 456 (FL340, IAS 270), Speedbird 789 (FL350, IAS 290). Each test starts from the same state.</p><div class="controls"><label>Test case <select id="case"></select></label><button id="next">Next case</button><button id="restore">Restore case</button><label><input id="filler" type="checkbox" checked> Recognise known filler</label></div><textarea id="input" aria-label="ATCO transmission"></textarea><div class="controls"><button id="inspect">Interpret transmission</button><button id="mic">Transmit (browser ASR)</button><button id="batch">Run all scripted cases</button></div><p id="micStatus" role="status" class="muted">Typed input isolates the dialogue engine from recognition errors. Optional browser recognition may use an online service; local ATC models remain in the Speech Lab.</p></section>
-<div class="labgrid"><section class="panel"><h2>2 · Inspect interpretation</h2><p>Raw input / normalised candidate / removed filler / result</p><pre id="result">No result yet.</pre><p class="warn">Only clearly non-operational greetings, social questions, thanks and hesitation sounds may be ignored. Polite requests, alternative clearance formulations, conditional or ambiguous instructions are not rewritten. No state changes are executed.</p></section>
-<section class="panel"><h2>3 · Pilot voice comparison</h2><label>Engine <select id="engine"><option value="baseline">Current simulator radio</option><option value="native">Browser voice audition (clean)</option></select></label><label>Voice <select id="voice"></select></label><p id="voiceInfo" class="muted"></p><label>Speech rate <input id="rate" type="range" min="80" max="150" step="5" value="115"><output id="rateLabel">115%</output></label><label>Pitch (audition only) <input id="pitch" type="range" min="0.75" max="1.25" step=".05" value="1"><output id="pitchLabel">1.00</output></label><label>Baseline radio <select id="radio"><option value="clean">Clean</option><option value="vhf" selected>VHF</option><option value="degraded">Degraded</option></select></label><textarea id="read" aria-label="Pilot speech sample">Descend to flight level two eight zero, Lufthansa one two three.</textarea><label><input id="aviation" type="checkbox" checked> Apply simulator pronunciation rules</label><div class="controls"><button id="play">Play pilot response</button><button id="stop">Stop</button><label>Realism <select id="rating"><option value="">Not rated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="rateSave">Save rating</button></div><p id="audioStatus" role="status">Ready. Baseline uses its own pronunciation, pitch and voice profiles. Native audition allows a specific English voice; accent labels are not guarantees.</p></section></div>
-<section class="panel"><h2>4 · Neural pilot voices (V02)</h2><p class="muted">No model downloads until Prepare is clicked. One active worker/model at a time; model assets may be cached by the browser. Release terminates the worker, not its persistent cache. First run needs network access. No paid API.</p>
-<div class="controls"><label>Model <select id="nengine"><option value="kitten">KittenTTS Nano 0.8 FP32 · WASM · ~56 MB</option><option value="kokoro-q8">Kokoro 82M Q8 · WASM · ~92 MB</option><option value="kokoro-fp32">Kokoro 82M FP32 · WebGPU · ~326 MB</option></select></label><button id="nprepare">Prepare selected model</button><button id="nrelease" disabled>Release / cancel</button></div><p id="nstatus" role="status">No model loaded.</p>
-<div class="controls"><label>Voice <select id="nvoice" disabled></select></label><label>Reference <select id="nsample"><option value="">Use pilot speech sample above</option></select></label><button id="nuse">Load reference into sample</button></div>
-<p class="muted">Uses the pilot speech sample, rate and aviation pronunciation toggle above. Native voice pitch is not applied. Switch off aviation substitutions to compare literal English pronunciation.</p>
+</style></head><body><header><div><h1>ATM Pilot Laboratory <small>v0.2.4 experimental</small></h1><p class="muted">Voice and pilot intelligence · isolated benchmark · no aircraft movement</p></div><div><a href="../v026/">Speech Lab v0.2.6</a> · <a href="../../latest/">Stable simulator</a></div></header>
+<main><section class="panel" id="listeningPanel"><h2>1 · Listening and pronunciation</h2><p class="muted">Select a voice engine, prepare once, and listen to the reference transmissions. Judge the actual words and the radio delivery; timing is measured automatically in section 2. Models load only on request.</p>
+<div class="controls"><label>Model <select id="nengine"><option value="kitten">KittenTTS Nano 0.8 FP32 · WASM · ~56 MB</option><option value="kokoro-q8">Kokoro 82M Q8 · WASM · ~92 MB</option><option value="kokoro-fp32" selected>Kokoro 82M FP32 · WebGPU · ~326 MB</option></select></label><button id="nprepare">Prepare selected model</button><button id="nrelease" disabled>Release / cancel</button></div><p id="nstatus" role="status">No model loaded.</p>
+<div class="controls"><label>Voice <select id="nvoice" disabled></select></label><label>Reference <select id="nsample"><option value="">Custom sample</option></select></label><button id="nuse">Restore reference</button> <button id="nnext">Next reference</button></div>
+<textarea id="read" aria-label="Pilot speech sample">Descend to flight level two eight zero, Lufthansa one two three.</textarea><div class="controls"><label>Speech rate <input id="rate" type="range" min="80" max="150" step="5" value="115"><output id="rateLabel">115%</output></label><label><input id="aviation" type="checkbox" checked> Apply simulator pronunciation rules</label></div><p id="nlistenHint" class="muted"></p>
 <div class="controls"><label>Radio <select id="nradio"><option value="clean">Clean</option><option value="vhf" selected>VHF bandpass</option><option value="degraded">Degraded VHF</option></select></label><button id="ngen" disabled>Generate and play</button><button id="nreplay" disabled>Replay same waveform</button><button id="nstop" disabled>Stop playback</button></div>
-<p id="nmetrics" class="muted">No generated audio. Prepare time includes cache/download and initialization; generation time includes first voice asset retrieval if needed. RTF = synthesis seconds / audio seconds.</p><div class="controls"><label>Realism <select id="nrating"><option value="">Not rated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="nsave" disabled>Save neural playback rating</button></div><p class="muted">Experimental processing: 300–3,000 Hz speech filtering, compression, mild saturation, radio noise and squelch. Degraded mode narrows the band and adds noise. <a href="https://github.com/Algiras/kitten-tts-js" target="_blank" rel="noopener">KittenTTS community port 0.1.2</a> · <a href="https://www.npmjs.com/package/kokoro-js" target="_blank" rel="noopener">kokoro-js 1.2.1</a>. Published sizes exclude runtime and ancillary assets. Kitten Nano uses the smallest variant recognised by the published 0.1.2 library (FP32); the 25 MB INT8 variant is not supported by this build.</p></section><section class="panel"><h2>5 · Benchmark results (this session)</h2><div class="controls"><button id="export">Export CSV</button><button id="clear">Clear results</button></div><p id="summary">No results.</p><div class="scroll"><table><thead><tr><th>Mode / case</th><th>Input</th><th>Result / voice</th><th>Outcome</th><th>Time (ms)</th><th>Rating</th></tr></thead><tbody id="rows"></tbody></table></div></section></main><footer>Experimental research tool · not validated for training or operational use.</footer>
+<p id="nmetrics" class="muted">No generated audio. Prepare time includes cache/download and initialization; generation time includes first voice asset retrieval if needed. RTF = synthesis seconds / audio seconds.</p><div class="controls"><label>Realism <select id="nrating"><option value="">Not rated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label>Pronunciation <select id="npron"><option value="">Not assessed</option><option value="pass">All operational words correct</option><option value="fail">Error / unintelligible</option><option value="uncertain">Uncertain</option></select></label><button id="nsave" disabled>Save assessment</button></div><div class="controls"><label>Listening notes <input id="nnotes" type="text" placeholder="e.g. zero omitted, unnatural pause" style="min-width:240px"></label></div><details><summary>Technical information</summary><p class="muted">Experimental processing: 300–3,000 Hz speech filtering, compression, mild saturation, radio noise and squelch. Degraded mode narrows the band and adds noise. <a href="https://github.com/Algiras/kitten-tts-js" target="_blank" rel="noopener">KittenTTS community port 0.1.2</a> · <a href="https://www.npmjs.com/package/kokoro-js" target="_blank" rel="noopener">kokoro-js 1.2.1</a>. Published sizes exclude runtime and ancillary assets. Kitten Nano uses the smallest variant recognised by the published 0.1.2 library (FP32); the 25 MB INT8 variant is not supported by this build.</p></details></section><section class="panel" id="benchPanel"><h2>2 · Automated performance benchmark</h2><p>Runs the same fixed texts, speed and pronunciation setting across selected neural engines. No listening or playback required. Only one model is loaded at a time; first-use generation is measured separately from warm runs.</p>
+<div class="controls"><label>Engines <select id="bengines"><option value="all">All three neural engines</option><option value="kokoro">Both Kokoro variants</option><option value="kokoro-fp32">Kokoro FP32 only</option><option value="kitten">KittenTTS only</option><option value="kokoro-q8">Kokoro Q8 only</option></select></label><label>Suite <select id="bsuite"><option value="quick">Quick · 3 references</option><option value="full">Full · all 7 references</option></select></label><label>Warm repetitions per reference <select id="breps"><option value="3">3</option><option value="5" selected>5</option></select></label><button id="bstart">Run benchmark</button><button id="bcancel" disabled>Cancel</button></div>
+<p id="bstatus" role="status">Ready. Default: 45 warm generations plus three first-use generations.</p><progress id="bprogress" max="1" value="0" style="width:100%" hidden></progress><div class="scroll"><table><thead><tr><th>Engine</th><th>Prepare ms*</th><th>First use ms</th><th>Warm runs</th><th>Median ms</th><th>Max ms</th><th>Median RTF</th><th>Median wall ms†</th><th>Status</th></tr></thead><tbody id="brows"></tbody></table></div><p class="muted">*Preparation includes cache/download and initialisation; not guaranteed cold cache. †Main-thread request to received waveform, excluding playback and reaction time. This does not measure CPU/GPU utilisation or simultaneous simulator/ASR load. Individual timings are in the CSV.</p></section><details class="panel" id="advancedPanel"><summary><strong>3 · Advanced: dialogue regression and browser voice control</strong></summary><section class="panel"><h2>Controller input</h2><p>Fixed reference traffic: Lufthansa 123 (FL330, IAS 280), KLM 456 (FL340, IAS 270), Speedbird 789 (FL350, IAS 290). Each test starts from the same state.</p><div class="controls"><label>Test case <select id="case"></select></label><button id="next">Next case</button><button id="restore">Restore case</button><label><input id="filler" type="checkbox" checked> Recognise known filler</label></div><textarea id="input" aria-label="ATCO transmission"></textarea><div class="controls"><button id="inspect">Interpret transmission</button><button id="mic">Transmit (browser ASR)</button><button id="batch">Run all scripted cases</button></div><p id="micStatus" role="status" class="muted">Typed input isolates the dialogue engine from recognition errors. Optional browser recognition may use an online service; local ATC models remain in the Speech Lab.</p></section>
+<div class="labgrid"><section class="panel"><h2>Inspect interpretation</h2><p>Raw input / normalised candidate / removed filler / result</p><pre id="result">No result yet.</pre><p class="warn">Only clearly non-operational greetings, social questions, thanks and hesitation sounds may be ignored. Polite requests, alternative clearance formulations, conditional or ambiguous instructions are not rewritten. No state changes are executed.</p></section>
+<section class="panel"><h2>Existing browser voices (control)</h2><label>Engine <select id="engine"><option value="baseline">Current simulator radio</option><option value="native">Browser voice audition (clean)</option></select></label><label>Voice <select id="voice"></select></label><p id="voiceInfo" class="muted"></p><label>Pitch (audition only) <input id="pitch" type="range" min="0.75" max="1.25" step=".05" value="1"><output id="pitchLabel">1.00</output></label><label>Baseline radio <select id="radio"><option value="clean">Clean</option><option value="vhf" selected>VHF</option><option value="degraded">Degraded</option></select></label><div class="controls"><button id="play">Play pilot response</button><button id="stop">Stop</button><label>Realism <select id="rating"><option value="">Not rated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="rateSave">Save rating</button></div><p id="audioStatus" role="status">Ready. Baseline uses its own pronunciation, pitch and voice profiles. Native audition allows a specific English voice; accent labels are not guarantees.</p></section></div>
+</details><section class="panel"><h2>4 · Session results</h2><div class="controls"><button id="export">Export CSV</button><button id="clear">Clear results</button></div><p id="summary">No results.</p><div class="scroll"><table><thead><tr><th>Mode / case</th><th>Input</th><th>Result / voice</th><th>Outcome</th><th>Time (ms)</th><th>Rating</th></tr></thead><tbody id="rows"></tbody></table></div></section></main><footer>Experimental research tool · not validated for training or operational use.</footer>
 <script src="../../phraseology.js?v=024"></script><script src="../../simulator.js"></script><script src="../../v030-dev/basic-dialogue.js?v=0210"></script><script src="../../v030-dev/speech.js?v=030dev12"></script>
 <script>
 'use strict';
@@ -83,10 +85,10 @@ function runOne(){
  const raw=$('input').value,ref=raw===cases[+$('case').value][1]?cases[+$('case').value][2]:null;
  const x=evaluate(raw,$('filler').checked,ref);lastResult=x.result;
  $('result').textContent=['Input: '+raw,'Candidate: '+(x.candidate||'—'),'Removed: '+(x.removed.join(' | ')||'none'),'Kind: '+x.result.kind,'Operations: '+JSON.stringify(x.result.ops||[]),'Readback: '+(x.result.read||'—'),'Detail: '+(x.result.error||'—'),'Benchmark: '+x.outcome+' · '+x.ms+' ms'].join('\n');
- $('read').value=x.result.read||'';rows.push({type:'dialogue '+($('filler').checked?'filler on':'baseline'),input:raw,detail:x.result.read||x.result.error||'',outcome:x.outcome,ms:x.ms,rating:''});render();
+ $('nsample').value='';$('nlistenHint').textContent='Dialogue-generated sample: check every operational word.';$('read').value=x.result.read||'';rows.push({type:'dialogue '+($('filler').checked?'filler on':'baseline'),input:raw,detail:x.result.read||x.result.error||'',outcome:x.outcome,ms:x.ms,rating:''});render();
 }
 function render(){
- $('rows').replaceChildren();for(const r of rows){const tr=document.createElement('tr');for(const v of [r.type,r.input,r.detail,r.outcome,r.ms??'',r.rating??'']){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('rows').append(tr);}
+ $('rows').replaceChildren();for(const r of rows){const tr=document.createElement('tr');for(const v of [r.type,r.input,r.detail,r.outcome,r.ms??'',[r.rating??'',r.pronunciationAssessment??'',r.notes??''].filter(Boolean).join(' / ')]){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('rows').append(tr);}
  const scored=rows.filter(r=>r.type.startsWith('dialogue')&&r.outcome!=='Unscored');$('summary').textContent=rows.length?rows.length+' entries · '+scored.filter(r=>r.outcome==='Pass').length+'/'+scored.length+' scored dialogue tests passed':'No results.';
 }
 function restore(){$('input').value=cases[+$('case').value][1];}
@@ -106,7 +108,7 @@ $('mic').onclick=()=>{
 function refreshVoices(){
  if(!window.speechSynthesis)return;const prior=$('voice').value;voices=speechSynthesis.getVoices().filter(v=>/^en(?:-|$)/i.test(v.lang));$('voice').replaceChildren();voices.forEach((v,i)=>$('voice').add(new Option(v.name+' · '+v.lang+(v.localService?' · local':' · remote'),String(i))));if(voices[+prior])$('voice').value=prior;$('voiceInfo').textContent=voices.length?voices.length+' English voices reported by browser.':'No English voices reported yet; system default may be used.';
 }
-function engineState(){const native=$('engine').value==='native';$('voice').disabled=!native;$('pitch').disabled=!native;$('aviation').disabled=!native;$('radio').disabled=native;}
+function engineState(){const native=$('engine').value==='native';$('voice').disabled=!native;$('pitch').disabled=!native;$('aviation').disabled=false;$('radio').disabled=native;}
 $('engine').onchange=engineState;engineState();refreshVoices();window.speechSynthesis?.addEventListener('voiceschanged',refreshVoices);
 $('rate').oninput=()=>$('rateLabel').value=$('rate').value+'%';$('pitch').oninput=()=>$('pitchLabel').value=(+$('pitch').value).toFixed(2);
 $('play').onclick=()=>{
@@ -120,8 +122,8 @@ $('play').onclick=()=>{
 };
 $('stop').onclick=()=>{++playToken;Radio.cancel();$('play').disabled=false;$('audioStatus').textContent='Stopped.';};
 $('rateSave').onclick=()=>{if(latestAudio&&$('rating').value){latestAudio.rating=$('rating').value;render();}};
-$('clear').onclick=()=>{rows=[];latestAudio=null;neuralRating=null;neuralControls();render();};
-$('export').onclick=()=>{const keys=['type','input','detail','outcome','ms','rating','engine','backend','voice','mode','rate','pronunciation','prepareMs','generationMs','firstVoiceUse','audioSeconds','rtf','startMs'];const q=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const blob=new Blob([[keys.join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n')],{type:'text/csv'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='atm-pilot-lab.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('clear').onclick=()=>{if(benchmarkRunning)return;rows=[];latestAudio=null;neuralRating=null;benchmarkResults=[];renderBenchmark();neuralControls();render();};
+$('export').onclick=()=>{const keys=['type','input','detail','outcome','ms','rating','engine','backend','voice','mode','rate','pronunciation','prepareMs','generationMs','firstVoiceUse','audioSeconds','rtf','startMs','pronunciationAssessment','notes','benchmarkRun','reference','repetition','wallMs'];const q=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const blob=new Blob([[keys.join(','),...rows.map(r=>keys.map(k=>q(r[k])).join(','))].join('\r\n')],{type:'text/csv'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='atm-pilot-lab.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 
 const neuralSamples=[
  ['Initial contact','Budapest Control, Lufthansa one two three, flight level three five zero.'],
@@ -133,7 +135,10 @@ const neuralSamples=[
  ['Capability response','Unable, request flight level three five zero, Turkish two one eight.']
 ];
 neuralSamples.forEach((s,i)=>$('nsample').add(new Option(s[0],String(i))));
-$('nuse').onclick=()=>{if($('nsample').value!=='')$('read').value=neuralSamples[+$('nsample').value][1];};
+const listenHints=['Callsign, flight level, natural rhythm.','Leading and internal zeros, niner, speed and clarity.','Every digit, decimal, and callsign; no missing zeros.','Callsign, request and level.','Negative, K L M, level and intonation.','Waypoint and airline name.','Unable, request and level.'];
+function loadSample(){const i=$('nsample').value;if(i!==''){$('read').value=neuralSamples[+i][1];$('nlistenHint').textContent='Listen for: '+listenHints[+i];}else $('nlistenHint').textContent='Custom text: listen for every operational word.';}
+$('nsample').value='2';loadSample();$('nsample').onchange=loadSample;$('nuse').onclick=loadSample;
+$('nnext').onclick=()=>{$('nsample').value=String(($('nsample').value===''?-1:+$('nsample').value)+1>=neuralSamples.length?0:($('nsample').value===''?-1:+$('nsample').value)+1);loadSample();};
 const names={kitten:'KittenTTS Nano FP32 / WASM','kokoro-q8':'Kokoro Q8 / WASM','kokoro-fp32':'Kokoro FP32 / WebGPU'};
 const fallbackKokoro=['af_heart','af_bella','af_nicole','am_adam','am_michael','bm_george','bm_lewis','bf_emma','bf_isabella'];
 let nw=null,nphase='idle',nloaded='',nseq=0,ntimer=null,nprepared=0,nused=new Set(),nclip=null,nrequest=null,ncontext=null,nsource=null,nnoise=null,neuralRating=null;
@@ -162,7 +167,7 @@ $('nprepare').onclick=()=>{
  const engine=$('nengine').value;releaseNeural();
  nloaded=engine;nphase='preparing';const id=++nseq;nstatus('Preparing '+names[engine]+' — downloading assets if not cached…');neuralControls();
  try{
-  const w=new Worker('neural-worker.js?v=023',{type:'module'});nw=w;
+  const w=new Worker('neural-worker.js?v=024',{type:'module'});nw=w;
   w.onerror=e=>{if(nw===w)releaseNeural('Worker error: '+(e.message||'module failed to load'));};
   w.onmessageerror=()=>{if(nw===w)releaseNeural('Worker message error.');};
   w.onmessage=({data:m})=>{
@@ -225,14 +230,99 @@ async function playNeural(replay){
  }
  const startMs=Math.round(performance.now()-(replay?begin:clip.requestedAt)+25+pad*1000);
  const row={type:replay?'neural replay':'neural generation',input:clip.raw,detail:names[clip.engine]+' / '+clip.voice+' / '+mode+' / '+(clip.rate*100)+'% / '+clip.pronunciation+' / RTF '+clip.rtf.toFixed(3),outcome:'Playback completed',ms:replay?null:clip.generationMs,rating:'',engine:clip.engine,backend:clip.engine==='kokoro-fp32'?'WebGPU':'WASM',voice:clip.voice,mode,rate:clip.rate,pronunciation:clip.pronunciation,prepareMs:clip.prepareMs,generationMs:replay?null:clip.generationMs,firstVoiceUse:clip.firstVoiceUse,audioSeconds:clip.audioSeconds,rtf:replay?null:clip.rtf,startMs};
- src.onended=()=>{if(nsource!==src)return;nsource=null;rows.push(row);neuralRating=row;render();$('nrating').value='';nstatus('Playback completed · '+mode+' · scheduled onset '+startMs+' ms.');neuralControls();};
+ src.onended=()=>{if(nsource!==src)return;nsource=null;rows.push(row);neuralRating=row;render();$('nrating').value='';$('npron').value='';$('nnotes').value='';nstatus('Playback completed · '+mode+' · scheduled onset '+startMs+' ms.');neuralControls();};
  src.start(at+pad);nstatus('Playing '+mode+' · scheduled onset '+startMs+' ms.');neuralControls();
 }
 $('nreplay').onclick=()=>playNeural(true).catch(e=>{stopNeuralPlayback();nstatus('Playback error: '+e.message);});
 $('nstop').onclick=()=>{stopNeuralPlayback();nstatus('Playback stopped.');};
-$('nsave').onclick=()=>{if(neuralRating&&$('nrating').value){neuralRating.rating=$('nrating').value;render();}};
-neuralControls();
+$('nsave').onclick=()=>{if(neuralRating){neuralRating.rating=$('nrating').value;neuralRating.pronunciationAssessment=$('npron').value;neuralRating.notes=$('nnotes').value;render();nstatus('Listening assessment saved.');}};
 
-window.addEventListener('pagehide',()=>{recognition?.abort();Radio.cancel();releaseNeural();});
+let benchmarkRunning=false,benchmarkResults=[],benchmarkWorker=null,benchmarkReject=null,benchmarkSequence=0,benchmarkRun=0,benchmarkCancelled=false;
+const median=values=>{const a=[...values].sort((a,b)=>a-b),n=a.length;return n?n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2:null;};
+function renderBenchmark(){
+ $('brows').replaceChildren();
+ const fmt=(n,d=0)=>n==null?'—':Number(n).toFixed(d);
+ for(const r of benchmarkResults){
+  const tr=document.createElement('tr');
+  for(const v of [names[r.engine],fmt(r.prepare),fmt(r.first),r.warm.length+'/'+r.target,fmt(median(r.warm.map(x=>x.generationMs))),fmt(r.warm.length?Math.max(...r.warm.map(x=>x.generationMs)):null),fmt(median(r.warm.map(x=>x.rtf)),3),fmt(median(r.warm.map(x=>x.wallMs))),r.status]){
+   const td=document.createElement('td');td.textContent=v;tr.append(td);
+  }$('brows').append(tr);
+ }
+}
+function stopBenchmarkWorker(){
+ const reject=benchmarkReject;benchmarkReject=null;
+ if(benchmarkWorker){benchmarkWorker.terminate();benchmarkWorker=null;}
+ if(reject)reject(Error('Benchmark cancelled'));
+}
+function workerRequest(w,message,timeout,progress){
+ return new Promise((resolve,reject)=>{
+  const id=++benchmarkSequence,start=performance.now();
+  let timer=null,settled=false;
+  const end=(error,result)=>{
+   if(settled)return;settled=true;clearTimeout(timer);w.onmessage=null;w.onerror=null;w.onmessageerror=null;benchmarkReject=null;
+   if(error)reject(error);else resolve({...result,wallMs:Math.round(performance.now()-start)});
+  };
+  benchmarkReject=e=>end(e);
+  w.onmessage=({data:m})=>{if(m.id!==id)return;if(m.type==='progress'){progress?.(m);return;}if(m.type==='error')end(Error(m.message));else if(m.type==='ready'||m.type==='audio')end(null,m);};
+  w.onerror=e=>end(Error(e.message||'Worker failed to load'));
+  w.onmessageerror=()=>end(Error('Worker message error'));
+  timer=setTimeout(()=>end(Error('Benchmark operation timed out')),timeout);
+  try{w.postMessage({...message,id});}catch(e){end(e);}
+ });
+}
+function setBenchmarkControls(active){
+ for(const id of ['listeningPanel','advancedPanel'])$(id).inert=active;
+ for(const id of ['bstart','bengines','bsuite','breps','clear'])$(id).disabled=active;
+ $('bcancel').disabled=!active;
+}
+$('bcancel').onclick=()=>{benchmarkCancelled=true;stopBenchmarkWorker();$('bstatus').textContent='Cancelling; completed results retained.';};
+$('bstart').onclick=async()=>{
+ if(benchmarkRunning)return;
+ const chosen=$('bengines').value,engines=chosen==='all'?['kokoro-fp32','kitten','kokoro-q8']:chosen==='kokoro'?['kokoro-fp32','kokoro-q8']:[chosen];
+ const refs=$('bsuite').value==='full'?neuralSamples:[neuralSamples[2],neuralSamples[1],neuralSamples[4]];
+ const reps=+$('breps').value,rate=+$('rate').value/100,pronunciation=$('aviation').checked?'aviation':'literal';
+ const run=++benchmarkRun;
+ releaseNeural('Manual model released for benchmark.');$('stop').click();recognition?.abort();
+ benchmarkRunning=true;benchmarkCancelled=false;benchmarkResults=[];setBenchmarkControls(true);
+ let done=0;const total=engines.length*(1+refs.length*reps);$('bprogress').hidden=false;$('bprogress').max=total;$('bprogress').value=0;
+ const update=()=>{$('bprogress').value=done;renderBenchmark();render();};
+ try{
+  for(const engine of engines){
+   if(benchmarkCancelled)break;
+   const result={engine,prepare:null,first:null,warm:[],target:refs.length*reps,status:'Preparing'};benchmarkResults.push(result);update();
+   const base={engine,backend:engine==='kokoro-fp32'?'WebGPU':'WASM',benchmarkRun:run,rate,pronunciation};
+   try{
+    const w=new Worker('neural-worker.js?v=024',{type:'module'});benchmarkWorker=w;
+    $('bstatus').textContent=names[engine]+' · preparing model';
+    const prep=await workerRequest(w,{type:'prepare',engine},300000,m=>{$('bstatus').textContent=names[engine]+' · '+(m.file||m.status||'loading')+(Number.isFinite(m.progress)?' '+Math.round(m.progress)+'%':'');});
+    result.prepare=prep.ms;
+    const voice=engine==='kitten'?'Bella':'af_heart';
+    if(prep.voices?.length&&!prep.voices.includes(voice))throw Error('Reference voice unavailable: '+voice);
+    rows.push({...base,type:'benchmark preparation',input:'',detail:names[engine],outcome:'Ready',ms:prep.ms,prepareMs:prep.ms,wallMs:prep.wallMs});
+    result.status='First use';update();
+    const generate=async(ref,rep)=>{
+     if(benchmarkCancelled)throw Error('Benchmark cancelled');
+     const raw=ref[1],first=rep===0;
+     $('bstatus').textContent=names[engine]+' · '+ref[0]+' · '+(first?'first use':'warm '+rep+'/'+reps);
+     const m=await workerRequest(w,{type:'generate',engine,voice,text:pronunciation==='aviation'?Phraseology.voice(raw):raw,speed:rate},120000);
+     const seconds=m.samples.length/m.rate;
+     const row={...base,type:first?'benchmark first use':'benchmark warm',input:raw,reference:ref[0],repetition:rep,detail:names[engine]+' / '+voice,outcome:'Generated (silent)',ms:m.ms,generationMs:m.ms,prepareMs:prep.ms,firstVoiceUse:first,voice,mode:'silent',audioSeconds:seconds,rtf:m.ms/1000/seconds,wallMs:m.wallMs};
+     rows.push(row);if(first)result.first=m.ms;else result.warm.push(row);done++;update();
+    };
+    await generate(neuralSamples[2],0);
+    result.status='Running';
+    for(let i=1;i<=reps;i++)for(const ref of refs)await generate(ref,i);
+    result.status='Complete';update();
+   }catch(e){result.status=benchmarkCancelled?'Cancelled':'Failed: '+e.message;rows.push({...base,type:'benchmark error',input:'',detail:names[engine],outcome:result.status});update();}
+   finally{stopBenchmarkWorker();}
+  }
+ }finally{
+  benchmarkRunning=false;setBenchmarkControls(false);renderBenchmark();render();
+  $('bstatus').textContent=benchmarkCancelled?'Cancelled; completed results retained.':'Finished · '+done+'/'+total+' generations · '+benchmarkResults.filter(r=>r.status==='Complete').length+'/'+engines.length+' engines completed. Results ready for CSV export.';
+ }
+};
+
+neuralControls();
+window.addEventListener('pagehide',()=>{benchmarkCancelled=true;stopBenchmarkWorker();recognition?.abort();Radio.cancel();releaseNeural();});
 })();
 </script></body></html>
