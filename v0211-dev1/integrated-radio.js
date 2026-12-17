@@ -61,11 +61,12 @@ window.VoiceDiagnostics=(()=>{
  function finish(j,error=null){
   if(job!==j)return;job=null;stopAudio(j);
   const end=t();
+  if(j.actual==='native'&&j.onset!=null)j.audioSeconds=(end-j.onset)/1000;
   D.add('pilot_readback',{...j.meta,requestedEngine:j.requested,actualEngine:j.actual,aircraft:j.aircraft?.id||'',text:j.text,radioMode:j.mode,neuralRate:j.actual==='kokoro'?j.speed:'',generationMs:j.generationMs??'',synthesisWallMs:j.received==null?'':round(j.received-j.start),audioSeconds:j.audioSeconds??'',rtf:j.generationMs==null||!j.audioSeconds?'':j.generationMs/1000/j.audioSeconds,requestToSpeechMs:j.onset==null?'':round(j.onset-j.start),onsetType:j.onsetType||'',pttToSpeechMs:j.onset!=null&&Number.isFinite(j.meta.pttReleaseAt)?round(j.onset-j.meta.pttReleaseAt):'',totalMs:round(end-j.start),fallbackReason:j.fallbackReason||'',outcome:error||'completed'});
   j.done(error);
  }
  function native(j,reason=''){
-  if(job!==j)return;j.actual='native';j.fallbackReason=reason;j.onset=null;j.onsetType='';
+  if(job!==j)return;j.actual='native';j.audioSeconds=null;j.fallbackReason=reason;j.onset=null;j.onsetType='';
   if(reason){status('Browser fallback · '+reason);D.add('tts_fallback',{detail:reason,aircraft:j.aircraft?.id||''});}
   try{base.speak(j.text,j.aircraft,e=>finish(j,e));}catch(e){finish(j,e.message);}
  }
@@ -93,7 +94,7 @@ window.VoiceDiagnostics=(()=>{
    for(let i=0;i<d.length;i++){const x=i/ctx.sampleRate,edge=x<pad||x>duration-pad,fade=Math.min(1,x/.01,(duration-x)/.01);d[i]=(Math.random()*2-1)*Math.max(0,fade)*(edge?(degraded?.13:.075):(degraded?.024:.008));}
    const ns=ctx.createBufferSource(),nh=ctx.createBiquadFilter(),nl=ctx.createBiquadFilter();ns.buffer=b;nh.type='highpass';nh.frequency.value=300;nl.type='lowpass';nl.frequency.value=3000;ns.connect(nh).connect(nl).connect(ctx.destination);j.noise=ns;
   }
-  const delay=Math.max(.025,(1000-(t()-j.start))/1000),at=ctx.currentTime+delay;
+  const delay=Math.max(.025,(1000-(t()-j.start))/1000-pad),at=ctx.currentTime+delay;
   j.onset=t()+(delay+pad)*1000;j.onsetType='scheduled waveform';
   const last=j.noise||src;last.onended=()=>finish(j);
   if(j.noise)j.noise.start(at);src.start(at+pad);
